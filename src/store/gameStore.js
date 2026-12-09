@@ -58,6 +58,7 @@ export const liveEffectsBuffer = {
   particleQueue: [],
   cameraShake: 0,
   lastObstacleHitAt: 0,
+  hornPulse: 0,
 };
 
 const initialSave = loadSaveData();
@@ -532,4 +533,14 @@ export const useGameStore = create((set, get) => ({
     }),
 
   goToResults: () => set({ gameState: GAME_STATES.RESULTS }),
+
+  triggerHorn: () => {
+    soundEngine.playHorn();
+    liveEffectsBuffer.hornPulse = 1.0;
+    liveEffectsBuffer.cameraShake = Math.max(liveEffectsBuffer.cameraShake, 0.12);
+    const state = get();
+    if (state.gameState === GAME_STATES.PLAYING) {
+      state.pushFloatingPopup('HONK! HONK!', 'yellow');
+    }
+  },
 }));

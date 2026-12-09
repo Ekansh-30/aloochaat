@@ -1,4 +1,5 @@
 import { Canvas } from '@react-three/fiber';
+import { AuraRobot } from '../../aura/AuraRobot';
 import { Excavator } from '../excavator/Excavator';
 import { ConstructionSite } from './ConstructionSite';
 import { GameCamera } from './GameCamera';
@@ -21,6 +22,7 @@ export function GameScene({ previewMode = false }) {
         <GameCamera previewMode={previewMode} />
         <ConstructionSite previewMode={previewMode} />
         <Excavator previewMode={previewMode} />
+        {!previewMode && <AuraRobot />}
         {!previewMode && <ParticleEffects />}
       </Canvas>
     </div>

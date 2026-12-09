@@ -173,6 +173,52 @@ class SoundEngine {
       this.playTone({ freq: n.f, type: 'square', duration: n.d, gain: 0.24, delay: n.t });
     });
   }
+
+  playHorn() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    // Punchy dual-tone JCB construction air horn (two short blasts or rich brass chord)
+    const now = ctx.currentTime;
+    const blasts = [
+      { start: 0, dur: 0.22 },
+      { start: 0.27, dur: 0.34 },
+    ];
+    const freqs = [311.13, 392.0, 314.0]; // Eb4 + G4 slight detune for authentic heavy vehicle horn
+
+    blasts.forEach(({ start, dur }) => {
+      const t0 = now + start;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1450, t0);
+      filter.Q.setValueAtTime(2.2, t0);
+
+      const master = ctx.createGain();
+      const peak = Math.max(0.01, 0.42 * this.volume);
+      master.gain.setValueAtTime(0.0001, t0);
+      master.gain.linearRampToValueAtTime(peak, t0 + 0.025);
+      master.gain.setValueAtTime(peak * 0.92, t0 + Math.max(0.04, dur - 0.05));
+      master.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+      filter.connect(master);
+      master.connect(ctx.destination);
+
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = idx === 1 ? 'sawtooth' : 'square';
+        osc.frequency.setValueAtTime(f * 0.985, t0);
+        osc.frequency.linearRampToValueAtTime(f, t0 + 0.03);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(idx === 2 ? 0.22 : 0.35, t0);
+        osc.connect(g);
+        g.connect(filter);
+
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.03);
+      });
+    });
+  }
 }
 
 export const soundEngine = new SoundEngine();

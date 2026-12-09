@@ -13,6 +13,7 @@ import {
   Sliders,
 } from 'lucide-react';
 import { CameraPreview } from '../components/camera/CameraPreview';
+import { VirtualHandOverlay } from '../components/camera/VirtualHandOverlay';
 import {
   ArcadeFrame,
   PixelButton,
@@ -220,12 +221,21 @@ export function CalibrationPage() {
   const mission = useGameStore((s) => s.mission);
 
   const { cameraActive, diagnostics, stopCamera } = useCamera();
-  const { isTracking, handTooFar, isPinching, isOpenPalm, normalizedPos, confidence } =
-    useHandTracking();
+  const {
+    isTracking,
+    hadTrackingOnce,
+    handTooFar,
+    isPinching,
+    isOpenPalm,
+    normalizedPos,
+    confidence,
+    detectionFps,
+    isNeutralCalibrated,
+  } = useHandTracking();
   const { sensitivity, deadZone, setSensitivity, setDeadZone } = useGameControls();
 
   const calibrationSteps = useControlStore((s) => s.calibrationSteps);
-  const captureNeutralDepth = useControlStore((s) => s.captureNeutralDepth);
+  const captureNeutralPose = useControlStore((s) => s.captureNeutralPose);
   const resetCalibrationSteps = useControlStore((s) => s.resetCalibrationSteps);
 
   const [showDiagnostics, setShowDiagnostics] = useState(import.meta.env.DEV);
@@ -303,7 +313,8 @@ export function CalibrationPage() {
 
   return (
     <ArcadeFrame mode="cabinet">
-      <div className="w-full h-full overflow-y-auto arcade-workshop-bg p-4 sm:p-6 animate-screen-in">
+      <div className="relative w-full h-full overflow-y-auto arcade-workshop-bg p-4 sm:p-6 animate-screen-in">
+        <VirtualHandOverlay enabled={cameraActive} />
         <div className="max-w-6xl mx-auto space-y-4">
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -312,13 +323,20 @@ export function CalibrationPage() {
               <span>BACK TO MENU</span>
             </PixelButton>
 
-            <div className="pixel-panel px-4 py-2 text-right">
-              <div className="text-[10px] font-arcade font-bold text-[#FFC928] uppercase">
-                PRE-FLIGHT CHECK • STAGE 0{mission.number}: {mission.title}
+            <div className="pixel-panel px-4 py-2 flex items-center gap-3">
+              <img
+                src="/diggy-logo.jpg"
+                alt="Diggy Logo"
+                className="w-10 h-10 object-cover rounded border-2 border-[#241A16] hidden sm:block shrink-0"
+              />
+              <div className="text-right">
+                <div className="text-[10px] font-arcade font-bold text-[#FFC928] uppercase">
+                  PRE-FLIGHT CHECK • STAGE 0{mission.number}: {mission.title}
+                </div>
+                <h1 className="font-pixel text-base sm:text-xl text-[#FFF0C5] pixel-title-shadow">
+                  CAMERA CALIBRATION
+                </h1>
               </div>
-              <h1 className="font-pixel text-base sm:text-xl text-[#FFF0C5] pixel-title-shadow">
-                CAMERA CALIBRATION
-              </h1>
             </div>
           </div>
 
@@ -464,19 +482,25 @@ export function CalibrationPage() {
                   >
                     <div className="text-[9px] font-bold opacity-80">TRACKING</div>
                     <div className="font-bold">
-                      {isTracking ? (handTooFar ? 'TOO FAR' : 'GREEN OK') : 'WAITING'}
+                      {isTracking
+                        ? handTooFar
+                          ? 'TOO FAR'
+                          : 'HAND DETECTED'
+                        : hadTrackingOnce
+                        ? 'TRACKING LOST'
+                        : 'WAITING'}
                     </div>
                   </div>
                   <div className="p-2 wood-inset">
                     <div className="text-[#FFF0C5]/65 text-[9px]">BUCKET</div>
                     <div className={isPinching ? 'text-[#86EFAC] font-bold' : 'text-[#FFF0C5] font-bold'}>
-                      {isPinching ? 'PINCH' : 'OPEN'}
+                      {isPinching ? 'PINCH ACTIVE' : 'OPEN'}
                     </div>
                   </div>
                   <div className="p-2 wood-inset">
-                    <div className="text-[#FFF0C5]/65 text-[9px]">POSE</div>
+                    <div className="text-[#FFF0C5]/65 text-[9px]">POSE / FPS</div>
                     <div className="text-[#39A9F5] font-bold">
-                      {!isTracking ? '—' : isOpenPalm ? 'HOLD' : 'STEER'}
+                      {!isTracking ? `— • ${detectionFps}` : `${isOpenPalm ? 'HOLD' : 'STEER'} • ${detectionFps}`}
                     </div>
                   </div>
                   <div className="p-2 wood-inset">
@@ -517,12 +541,12 @@ export function CalibrationPage() {
                       </span>
                       <button
                         type="button"
-                        onClick={captureNeutralDepth}
+                        onClick={captureNeutralPose}
                         disabled={!isTracking}
                         className="px-2 py-0.5 bg-[#39A9F5] border-2 border-[#241A16] text-[10px] text-[#241A16] font-bold disabled:opacity-45 flex items-center gap-1 cursor-pointer"
                       >
                         <Crosshair className="w-3 h-3" />
-                        <span>ZERO DEPTH</span>
+                        <span>{isNeutralCalibrated ? 'RE-CENTER' : 'SET NEUTRAL'}</span>
                       </button>
                     </div>
 

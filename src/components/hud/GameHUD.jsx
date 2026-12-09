@@ -9,6 +9,7 @@ import {
   Home,
   Keyboard,
   LogOut,
+  Megaphone,
   Pause,
   Play,
   RotateCcw,
@@ -16,12 +17,15 @@ import {
   Star,
   Trophy,
 } from 'lucide-react';
+import { AuraAssistant } from '../../aura/AuraAssistant';
+import { clearAuraAutomation } from '../../aura/AuraCommandProcessor';
 import { CONTROL_MODES, GAME_STATES, MISSIONS } from '../../game/gameplay/GameConstants';
 import { useGameControls } from '../../hooks/useGameControls';
 import { useHandTracking } from '../../hooks/useHandTracking';
 import { useControlStore } from '../../store/controlStore';
 import { useGameStore } from '../../store/gameStore';
 import { formatTime } from '../../utils/helpers';
+import { handTrackingService } from '../../vision/HandTrackingService';
 import { CameraPreview } from '../camera/CameraPreview';
 import {
   ConfettiBurst,
@@ -59,6 +63,7 @@ export function GameHUD() {
   const setControlMode = useGameStore((s) => s.setControlMode);
   const toggleSound = useGameStore((s) => s.toggleSound);
   const toggleCrt = useGameStore((s) => s.toggleCrt);
+  const triggerHorn = useGameStore((s) => s.triggerHorn);
 
   const {
     isTracking,
@@ -185,8 +190,18 @@ export function GameHUD() {
           </div>
         </div>
 
-        {/* Top Right: Tracking Indicator, Settings, Restart, Pause */}
+        {/* Top Right: Horn, Tracking Indicator, Settings, Restart, Pause */}
         <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={triggerHorn}
+            title="Blow JCB Horn (H)"
+            className="pixel-btn px-2.5 py-2 bg-[#FF8A00] hover:bg-[#FFA726] text-[#241A16] text-[10px] font-arcade font-bold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Megaphone className="w-3.5 h-3.5" />
+            <span>HORN</span>
+          </button>
+
           <button
             type="button"
             onClick={() =>
@@ -319,9 +334,9 @@ export function GameHUD() {
         )}
       </div>
 
-      {/* BOTTOM ROW: Compact Webcam Monitor / Keyboard Card + Operator Status */}
-      <div className="flex items-end justify-between gap-3">
-        <div className="pointer-events-auto">
+      {/* BOTTOM ROW: Compact Webcam Monitor / Keyboard Card + AURA AI Copilot + Operator Status */}
+      <div className="flex items-end justify-between gap-2.5">
+        <div className="pointer-events-auto shrink-0">
           {controlMode === CONTROL_MODES.WEBCAM ? (
             <CameraPreview compact />
           ) : (
@@ -331,12 +346,16 @@ export function GameHUD() {
                 <span>KEYBOARD ACTIVE</span>
               </div>
               <div className="text-[#FFF0C5]">W/S: Boom • A/D: Swing • Q/E: Dipper</div>
-              <div className="text-[#86EFAC] font-bold">SPACE: Close / Open Bucket</div>
+              <div className="text-[#86EFAC] font-bold">SPACE: Bucket • H: Horn</div>
             </div>
           )}
         </div>
 
-        <div className="pixel-panel hidden sm:block px-3.5 py-2.5 text-[11px] font-arcade space-y-1 min-w-[242px] pointer-events-auto">
+        <div className="flex-1 flex justify-center min-w-0">
+          <AuraAssistant />
+        </div>
+
+        <div className="pixel-panel hidden xl:block px-3.5 py-2.5 text-[11px] font-arcade space-y-1 min-w-[228px] pointer-events-auto shrink-0">
           <div className="flex items-center justify-between text-[#FFC928] font-bold">
             <span>OPERATOR STATUS</span>
             <span
@@ -567,7 +586,11 @@ export function GameHUD() {
                   </div>
                   <PixelButton
                     variant="red"
-                    onClick={() => setGameState(GAME_STATES.HOME)}
+                    onClick={() => {
+                      clearAuraAutomation();
+                      handTrackingService.stopCamera();
+                      setGameState(GAME_STATES.HOME);
+                    }}
                     className="w-full py-2.5 text-xs"
                   >
                     <LogOut className="w-4 h-4" />
@@ -679,7 +702,11 @@ export function GameHUD() {
                     </PixelButton>
                     <PixelButton
                       variant="brown"
-                      onClick={() => setGameState(GAME_STATES.HOME)}
+                      onClick={() => {
+                        clearAuraAutomation();
+                        handTrackingService.stopCamera();
+                        setGameState(GAME_STATES.HOME);
+                      }}
                       className="py-2.5 text-xs"
                     >
                       <Home className="w-4 h-4" />

@@ -1,0 +1,86 @@
+export const AURA_STATES = {
+  IDLE: 'IDLE',
+  LISTENING: 'LISTENING',
+  THINKING: 'THINKING',
+  EXECUTING: 'EXECUTING',
+  SUCCESS: 'SUCCESS',
+  ERROR: 'ERROR',
+  MISSION_COMPLETE: 'MISSION_COMPLETE',
+};
+
+const EXPRESSIONS = {
+  [AURA_STATES.IDLE]: {
+    label: 'READY',
+    eyeColor: '#38BDF8',
+    auraColor: '#38BDF8',
+    emissiveIntensity: 1.4,
+    hoverSpeed: 2.2,
+    hoverAmplitude: 0.14,
+    eyeScaleY: 1.0,
+    ringSpeed: 0.8,
+  },
+  [AURA_STATES.LISTENING]: {
+    label: 'LISTENING',
+    eyeColor: '#22D3EE',
+    auraColor: '#22D3EE',
+    emissiveIntensity: 2.2,
+    hoverSpeed: 4.0,
+    hoverAmplitude: 0.18,
+    eyeScaleY: 1.25,
+    ringSpeed: 2.4,
+  },
+  [AURA_STATES.THINKING]: {
+    label: 'PROCESSING',
+    eyeColor: '#FFC928',
+    auraColor: '#FFC928',
+    emissiveIntensity: 2.0,
+    hoverSpeed: 5.2,
+    hoverAmplitude: 0.12,
+    eyeScaleY: 0.72,
+    ringSpeed: 3.6,
+  },
+  [AURA_STATES.EXECUTING]: {
+    label: 'AUTOMATING',
+    eyeColor: '#FF8A00',
+    auraColor: '#FFC928',
+    emissiveIntensity: 2.3,
+    hoverSpeed: 3.8,
+    hoverAmplitude: 0.16,
+    eyeScaleY: 0.88,
+    ringSpeed: 3.0,
+  },
+  [AURA_STATES.SUCCESS]: {
+    label: 'DONE',
+    eyeColor: '#4ADE80',
+    auraColor: '#64B947',
+    emissiveIntensity: 2.2,
+    hoverSpeed: 4.6,
+    hoverAmplitude: 0.22,
+    eyeScaleY: 0.55,
+    ringSpeed: 2.0,
+  },
+  [AURA_STATES.ERROR]: {
+    label: 'RETRY',
+    eyeColor: '#F87171',
+    auraColor: '#EF4444',
+    emissiveIntensity: 2.0,
+    hoverSpeed: 6.0,
+    hoverAmplitude: 0.08,
+    eyeScaleY: 0.65,
+    ringSpeed: 1.2,
+  },
+  [AURA_STATES.MISSION_COMPLETE]: {
+    label: 'VICTORY!',
+    eyeColor: '#FFC928',
+    auraColor: '#4ADE80',
+    emissiveIntensity: 2.6,
+    hoverSpeed: 5.5,
+    hoverAmplitude: 0.26,
+    eyeScaleY: 0.5,
+    ringSpeed: 4.2,
+  },
+};
+
+export function getExpressionForState(state) {
+  return EXPRESSIONS[state] || EXPRESSIONS[AURA_STATES.IDLE];
+}

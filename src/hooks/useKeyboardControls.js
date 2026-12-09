@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { auraVoiceController } from '../aura/AuraVoiceController';
 import { CONTROL_MODES, GAME_STATES } from '../game/gameplay/GameConstants';
 import { liveControlBuffer, useControlStore } from '../store/controlStore';
 import { useGameStore } from '../store/gameStore';
@@ -61,6 +62,16 @@ export function useKeyboardControls() {
         }
       }
 
+      if (e.code === 'KeyV' && !e.repeat) {
+        auraVoiceController.startPushToTalk();
+        return;
+      }
+
+      if (e.code === 'KeyH' && !e.repeat) {
+        useGameStore.getState().triggerHorn();
+        return;
+      }
+
       if (e.code === 'KeyC' && !e.repeat) {
         useControlStore.getState().captureNeutralPose();
         return;
@@ -83,6 +94,10 @@ export function useKeyboardControls() {
     };
 
     const onKeyUp = (e) => {
+      if (e.code === 'KeyV') {
+        auraVoiceController.stopPushToTalk();
+        return;
+      }
       pressed.delete(e.code);
       syncAxes();
     };

@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { soundEngine } from '../../audio/SoundEngine';
+import { clearAuraAutomation } from '../../aura/AuraCommandProcessor';
+import { isAuraPiloting } from '../../aura/auraStore';
 import { liveControlBuffer, useControlStore } from '../../store/controlStore';
 import { useGameStore } from '../../store/gameStore';
 import { GAME_STATES } from '../gameplay/GameConstants';
@@ -33,6 +35,7 @@ export function Excavator({ previewMode = false }) {
   // Reset controller, digging state, and soil voxel pit whenever a new mission run begins
   useEffect(() => {
     if (previewMode) return;
+    clearAuraAutomation();
     controllerRef.current.reset();
     diggingSystemRef.current.reset();
     liveControlBuffer.keyboard.bucketClosed = false;
@@ -62,6 +65,7 @@ export function Excavator({ previewMode = false }) {
       controlMode: store.controlMode,
       obstacles: store.mission?.obstacles || [],
       onObstacleHit: (label) => store.recordObstacleHit(label),
+      gameStateSnapshot: store,
     });
 
     if (isPlaying && joints.motionIntensity > 0.25) {
@@ -78,6 +82,7 @@ export function Excavator({ previewMode = false }) {
       const allowActions =
         store.controlMode === 'KEYBOARD' ||
         liveControlBuffer.isTracking ||
+        isAuraPiloting() ||
         Boolean(liveControlBuffer.keyboard?.active);
       diggingSystemRef.current.update(
         _bucketWorldPos,

@@ -1,0 +1,41 @@
+.aura-hud-container {
+  width: 100%;
+  max-width: 390px;
+}
+
+.aura-waveform {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 18px;
+}
+
+.aura-wave-bar {
+  width: 3px;
+  border-radius: 1px;
+  background: #38bdf8;
+  transition: height 65ms ease-out;
+}
+
+.aura-wave-bar.inactive {
+  background: #6b4936;
+}
+
+.aura-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border: 1px solid #241a16;
+  animation: auraPulse 1.15s infinite ease-in-out;
+}
+
+@keyframes auraPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}

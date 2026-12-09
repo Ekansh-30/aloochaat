@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Camera, Gamepad2, Info, Monitor, Play, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { Camera, Gamepad2, Info, Megaphone, Monitor, Play, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { PixelButton, PixelJcbLogo } from '../components/retro/ArcadeComponents';
 import { ArcadeRoomScene } from '../game/room/ArcadeRoomScene';
 import { GAME_STATES } from '../game/gameplay/GameConstants';
@@ -13,6 +13,7 @@ export function HomePage() {
   const soundEnabled = useGameStore((s) => s.soundEnabled);
   const toggleCrt = useGameStore((s) => s.toggleCrt);
   const toggleSound = useGameStore((s) => s.toggleSound);
+  const triggerHorn = useGameStore((s) => s.triggerHorn);
 
   const totalBest = Object.values(bestScores).reduce((sum, v) => sum + v, 0);
 
@@ -71,6 +72,15 @@ export function HomePage() {
                 <VolumeX className="w-2.5 h-2.5" />
               )}
               <span className="hidden md:inline">{soundEnabled ? 'SFX' : 'MUTE'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={triggerHorn}
+              title="Honk JCB Horn! (H)"
+              className="px-1.5 py-0.5 border-2 border-[#241A16] font-bold flex items-center gap-1 cursor-pointer bg-[#FF8A00] hover:bg-[#FFA726] text-[#241A16]"
+            >
+              <Megaphone className="w-2.5 h-2.5" />
+              <span className="hidden md:inline">HORN</span>
             </button>
           </div>
 

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { liveEffectsBuffer } from '../../store/gameStore';
 import { getPixelTextures } from '../textures/PixelTextures';
 
 /**
@@ -107,12 +108,25 @@ export function ExcavatorTracks() {
 
 export function ExcavatorBody({ children, active = false }) {
   const beaconRef = useRef();
+  const hornRingRef = useRef();
   const textures = getPixelTextures();
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     if (beaconRef.current) {
       const pulse = active ? 0.65 + Math.sin(state.clock.elapsedTime * 7) * 0.55 : 0.25;
       beaconRef.current.intensity = Math.max(0, pulse);
+    }
+    if (hornRingRef.current) {
+      if (liveEffectsBuffer.hornPulse > 0.01) {
+        const p = liveEffectsBuffer.hornPulse;
+        const scale = 0.6 + (1 - p) * 2.8;
+        hornRingRef.current.visible = true;
+        hornRingRef.current.scale.set(scale, scale, 1);
+        hornRingRef.current.material.opacity = p * 0.85;
+        liveEffectsBuffer.hornPulse = Math.max(0, p - delta * 1.8);
+      } else {
+        hornRingRef.current.visible = false;
+      }
     }
   });
 
@@ -288,6 +302,16 @@ export function ExcavatorBody({ children, active = false }) {
             emissive="#FF8A00"
             emissiveIntensity={active ? 1.45 : 0.4}
           />
+        </mesh>
+        {/* Expanding 3D Horn Soundwave Ring */}
+        <mesh
+          ref={hornRingRef}
+          visible={false}
+          position={[0, 0.9, 0.1]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <ringGeometry args={[0.38, 0.56, 24]} />
+          <meshBasicMaterial color="#FFC928" transparent opacity={0.85} side={2} />
         </mesh>
         <pointLight
           ref={beaconRef}

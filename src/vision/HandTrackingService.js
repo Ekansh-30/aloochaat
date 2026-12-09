@@ -1,3 +1,4 @@
+import { isAuraPiloting } from '../aura/auraStore';
 import { GAME_STATES } from '../game/gameplay/GameConstants';
 import { liveControlBuffer, useControlStore } from '../store/controlStore';
 import { useGameStore } from '../store/gameStore';
@@ -502,9 +503,9 @@ class HandTrackingService {
         );
       }
 
-      // Tracking-lost safety & seamless auto-recovery
+      // Tracking-lost safety & seamless auto-recovery (do not pause while AURA AI is piloting)
       const gameStore = useGameStore.getState();
-      if (!control.isTracking) {
+      if (!control.isTracking && !isAuraPiloting()) {
         if (this.lostSinceMs === 0) {
           this.lostSinceMs = nowMs;
         } else if (nowMs - this.lostSinceMs >= 280) {
