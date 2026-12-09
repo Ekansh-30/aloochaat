@@ -1,92 +1,130 @@
-import React from 'react';
-import { Camera, Hand, Play, ShieldCheck } from 'lucide-react';
-import { GAME_STATES } from '../game/gameplay/GameConstants';
+import { Camera, Gamepad2, Info, Play, Trophy } from 'lucide-react';
+import {
+  ArcadeFrame,
+  PixelButton,
+  PixelDumperSvg,
+  PixelExcavatorSvg,
+  PixelJcbLogo,
+} from '../components/retro/ArcadeComponents';
+import { GAME_STATES, MISSIONS } from '../game/gameplay/GameConstants';
 import { GameScene } from '../game/scene/GameScene';
 import { useGameStore } from '../store/gameStore';
 
 export function HomePage() {
   const setGameState = useGameStore((s) => s.setGameState);
+  const bestScores = useGameStore((s) => s.bestScores);
+  const unlockedMissions = useGameStore((s) => s.unlockedMissions);
+  const unlockedAchievements = useGameStore((s) => s.unlockedAchievements);
+
+  const totalBest = Object.values(bestScores).reduce((sum, v) => sum + v, 0);
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
-      {/* Live 3D Excavator Preview Background */}
-      <div className="absolute inset-0">
-        <GameScene previewMode />
+    <ArcadeFrame mode="room">
+      <div className="relative w-full h-full overflow-hidden bg-[#39A9F5]">
+        {/* Live Animated 3D Vibrant Construction Site Diorama */}
+        <div className="absolute inset-0">
+          <GameScene previewMode />
+        </div>
+
+        {/* Light Bottom Horizon Contrast Scrim (Keeps Sky Bright Blue!) */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(57,169,245,0.06) 0%, rgba(57,169,245,0.02) 45%, rgba(36,26,22,0.28) 100%)',
+          }}
+        />
+
+        {/* Main Center Arcade Menu Inside the CRT Screen */}
+        <div className="relative z-10 w-full h-full flex flex-col items-center justify-between px-3 sm:px-6 py-3 sm:py-5">
+          {/* Top Arcade Status Strip */}
+          <div className="w-full flex items-center justify-between gap-2 text-[10px] sm:text-xs font-arcade">
+            <div className="px-3 py-1 bg-[#50301F]/95 border-[3px] border-[#241A16] shadow-[3px_3px_0_#241A16] text-[#FFC928] font-bold flex items-center gap-1.5">
+              <span className="w-2 h-2 bg-[#64B947] border border-[#241A16] animate-pulse" />
+              <span>1UP • CAM-READY</span>
+            </div>
+            <div className="px-3 py-1 bg-[#50301F]/95 border-[3px] border-[#241A16] shadow-[3px_3px_0_#241A16] flex items-center gap-2 text-[#FFF0C5] font-bold">
+              <Trophy className="w-3.5 h-3.5 text-[#FFC928]" />
+              <span>HI-SCORE {String(totalBest).padStart(5, '0')}</span>
+            </div>
+          </div>
+
+          {/* Center Hero Logo + Stacked Arcade Menu Buttons */}
+          <div className="flex flex-col items-center text-center my-auto py-1">
+            <PixelJcbLogo />
+
+            <div className="mt-4 sm:mt-5 w-60 sm:w-72 flex flex-col gap-2 sm:gap-2.5">
+              <PixelButton
+                variant="yellow"
+                onClick={() => setGameState(GAME_STATES.MISSION_SELECT)}
+                className="w-full py-3 sm:py-3.5 text-sm sm:text-base animate-play-cta"
+              >
+                <Play className="w-5 h-5 fill-current" />
+                <span>PLAY GAME</span>
+              </PixelButton>
+
+              <PixelButton
+                variant="brown"
+                onClick={() => setGameState(GAME_STATES.HOW_TO_PLAY)}
+                className="w-full py-2 sm:py-2.5 text-xs sm:text-sm"
+              >
+                <Gamepad2 className="w-4 h-4 text-[#FFC928]" />
+                <span>HOW TO PLAY</span>
+              </PixelButton>
+
+              <PixelButton
+                variant="brown"
+                onClick={() => setGameState(GAME_STATES.CALIBRATION)}
+                className="w-full py-2 sm:py-2.5 text-xs sm:text-sm"
+              >
+                <Camera className="w-4 h-4 text-[#39A9F5]" />
+                <span>CALIBRATE CAMERA</span>
+              </PixelButton>
+
+              <PixelButton
+                variant="brown"
+                onClick={() => setGameState(GAME_STATES.PRIVACY)}
+                className="w-full py-2 sm:py-2.5 text-xs sm:text-sm"
+              >
+                <Info className="w-4 h-4 text-[#64B947]" />
+                <span>PRIVACY & INFO</span>
+              </PixelButton>
+            </div>
+          </div>
+
+          {/* Compact Bottom Progress Strip */}
+          <div className="w-full flex items-end justify-between gap-2">
+            <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 bg-[#50301F]/95 border-[3px] border-[#241A16] shadow-[3px_3px_0_#241A16]">
+              <PixelExcavatorSvg className="w-9 h-7" />
+              <div className="text-left text-[9px] font-arcade leading-tight">
+                <div className="text-[#FFC928] font-bold">WEBCAM + KEYBOARD</div>
+                <div className="text-[#FFF0C5]/80">21-POINT HAND TRACKING</div>
+              </div>
+            </div>
+
+            <div className="mx-auto sm:mx-0 px-3.5 py-1 bg-[#FFF0C5]/95 border-[3px] border-[#241A16] shadow-[3px_3px_0_#241A16] text-[10px] sm:text-xs font-arcade font-bold text-[#241A16] flex items-center gap-3">
+              <span>
+                MISSIONS:{' '}
+                <strong className="text-[#B85D00]">
+                  {unlockedMissions.length}/{MISSIONS.length}
+                </strong>
+              </span>
+              <span className="text-[#754326]">|</span>
+              <span>
+                BADGES: <strong className="text-[#3A7D24]">{unlockedAchievements.length}/7</strong>
+              </span>
+            </div>
+
+            <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 bg-[#50301F]/95 border-[3px] border-[#241A16] shadow-[3px_3px_0_#241A16]">
+              <div className="text-right text-[9px] font-arcade leading-tight">
+                <div className="text-[#86EFAC] font-bold">100% LOCAL</div>
+                <div className="text-[#FFF0C5]/80">ZERO CLOUD UPLOADS</div>
+              </div>
+              <PixelDumperSvg className="w-9 h-7" />
+            </div>
+          </div>
+        </div>
       </div>
-
-      {/* Gradient Scrim for Readability */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#141619]/95 via-[#141619]/75 to-transparent pointer-events-none" />
-
-      {/* Main Content */}
-      <div className="relative z-10 h-full max-w-4xl flex flex-col justify-between p-8 md:p-12">
-        {/* Top Badge */}
-        <div className="flex items-center gap-3">
-          <span className="px-3 py-1 rounded-md bg-jcb-yellow text-black font-mono font-bold text-xs tracking-wider">
-            PS1 • SENSOR PLAYGROUND
-          </span>
-          <span className="text-xs font-mono text-gray-300">
-            YOUR HAND IS THE CONTROLLER
-          </span>
-        </div>
-
-        {/* Hero Title & CTA */}
-        <div className="space-y-6 max-w-xl">
-          <div>
-            <h1 className="text-5xl md:text-6xl font-black tracking-tight text-white">
-              JCB <span className="text-jcb-yellow">DIGGER</span>
-            </h1>
-            <p className="mt-3 text-base md:text-lg text-gray-300 leading-relaxed">
-              Hand-Controlled 3D Construction Simulator. Operate an articulated excavator in
-              real time using only your webcam and natural hand gestures.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              onClick={() => setGameState(GAME_STATES.CALIBRATION)}
-              className="px-7 py-4 rounded-xl bg-jcb-yellow text-black font-black text-base flex items-center gap-2.5 hover:bg-jcb-amber transition shadow-lg shadow-jcb-yellow/20"
-            >
-              <Play className="w-5 h-5 fill-current" />
-              <span>START GAME</span>
-            </button>
-          </div>
-
-          {/* How to Play */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-            <div className="hud-panel rounded-xl p-3.5">
-              <Hand className="w-5 h-5 text-jcb-yellow mb-1.5" />
-              <div className="text-xs font-bold text-white">Move Hand</div>
-              <p className="text-[11px] text-gray-400 mt-0.5">
-                Up/Down raises boom. Left/Right swings turret.
-              </p>
-            </div>
-            <div className="hud-panel rounded-xl p-3.5">
-              <Camera className="w-5 h-5 text-jcb-yellow mb-1.5" />
-              <div className="text-xs font-bold text-white">Pinch to Scoop</div>
-              <p className="text-[11px] text-gray-400 mt-0.5">
-                Pinch thumb & index in the soil pile to close bucket.
-              </p>
-            </div>
-            <div className="hud-panel rounded-xl p-3.5">
-              <ShieldCheck className="w-5 h-5 text-emerald-400 mb-1.5" />
-              <div className="text-xs font-bold text-white">Release to Unload</div>
-              <p className="text-[11px] text-gray-400 mt-0.5">
-                Open your pinch over the dump truck to score.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Privacy Notice */}
-        <div className="hud-panel rounded-xl px-4 py-3 max-w-xl flex items-start gap-3">
-          <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-          <p className="text-xs text-gray-300 leading-relaxed">
-            <strong className="text-white">Privacy First:</strong> All hand tracking runs 100%
-            locally in your browser via MediaPipe. No webcam frames, landmarks, or recordings
-            are ever uploaded or stored.
-          </p>
-        </div>
-      </div>
-    </div>
+    </ArcadeFrame>
   );
 }
