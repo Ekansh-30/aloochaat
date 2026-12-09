@@ -6,6 +6,18 @@ const GROQ_MODEL =
 
 const VALID_INTENTS = new Set(Object.values(AURA_INTENTS));
 
+const WHISPER_NOISE_PHRASES = new Set([
+  'thank you',
+  'thank you.',
+  'thanks for watching',
+  'thanks for watching.',
+  'you',
+  'bye',
+  'bye.',
+  'lalala',
+  'la la la',
+]);
+
 function buildPrePrompt(gameContext) {
   return `You are AURA, the smart, energetic bilingual (English + Hinglish/Hindi) AI copilot inside the JCB Digger 3D construction game.
 Live machine telemetry:
@@ -43,8 +55,38 @@ Respond ONLY with strict JSON:
 {"intent":"<INTENT_NAME>","reply":"<short punchy Hinglish/English reply under 15 words>"}`;
 }
 
+async function transcribeWithGroqWhisper(audioBlob) {
+  const form = new FormData();
+  const ext = audioBlob.type.includes('wav') ? 'wav' : 'webm';
+  form.append('file', audioBlob, `command.${ext}`);
+  form.append('model', 'whisper-large-v3-turbo');
+  form.append('response_format', 'json');
+  form.append(
+    'prompt',
+    'Aura khodo, mitti khod do, truck bharo, unload soil, auto mode, horn bajao, upar karo, neeche karo, baaye, daaye, ruko.'
+  );
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch('/api/groq/audio/transcriptions', {
+      method: 'POST',
+      body: form,
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`Groq Whisper HTTP ${res.status}`);
+    const data = await res.json();
+    const text = (data?.text || '').trim();
+    if (WHISPER_NOISE_PHRASES.has(text.toLowerCase())) return '';
+    return text;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
- * Transcribes recorded audio via Sarvam AI STT (saaras:v3 codemix for Hindi+Hinglish+English).
+ * Transcribes recorded audio via Sarvam AI STT (saaras:v3 codemix) with
+ * automatic fast fallback to Groq Whisper (whisper-large-v3-turbo).
  */
 export async function transcribeWithSarvam(audioBlob, languageCode = 'hi-IN') {
   const form = new FormData();
@@ -57,7 +99,7 @@ export async function transcribeWithSarvam(audioBlob, languageCode = 'hi-IN') {
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7000);
+  const timer = setTimeout(() => controller.abort(), 4500);
   try {
     const res = await fetch('/api/sarvam/speech-to-text', {
       method: 'POST',
@@ -68,7 +110,12 @@ export async function transcribeWithSarvam(audioBlob, languageCode = 'hi-IN') {
       throw new Error(`Sarvam STT HTTP ${res.status}`);
     }
     const data = await res.json();
-    return (data?.transcript || '').trim();
+    const text = (data?.transcript || '').trim();
+    if (WHISPER_NOISE_PHRASES.has(text.toLowerCase())) return '';
+    return text;
+  } catch (err) {
+    console.warn('[AURA:SarvamSTT] Falling back to Groq Whisper:', err?.message || err);
+    return await transcribeWithGroqWhisper(audioBlob);
   } finally {
     clearTimeout(timer);
   }
@@ -129,7 +176,6 @@ export async function interpretWithGroq(transcript, gameContext) {
       };
     }
 
-    // If Groq marked UNKNOWN, double-check local Hinglish rules just in case
     const localCheck = recognizeIntent(clean);
     if (localCheck.status === 'MATCH') {
       return { ...localCheck, source: 'local' };

@@ -4,10 +4,10 @@ import { AURA_STATES } from './AuraExpressions';
 import { auraLiveChannel, useAuraStore } from './auraStore';
 import { useGameStore } from '../store/gameStore';
 
-const SPEECH_START_RMS = 0.032;
+const SPEECH_START_RMS = 0.045;
 const SILENCE_HANGOVER_MS = 720;
 const MAX_SEGMENT_MS = 5500;
-const MIN_CLIP_MS = 320;
+const MIN_CLIP_MS = 380;
 
 /**
  * Reliable Sarvam AI + Groq Voice Controller for AURA 2.0.
@@ -170,7 +170,7 @@ class AuraVoiceController {
         this.mediaRecorder = null;
 
         const duration = performance.now() - this.clipStartedAt;
-        if (!this.active || chunks.length === 0 || duration < MIN_CLIP_MS || this.peakRms < 0.025) {
+        if (!this.active || chunks.length === 0 || duration < MIN_CLIP_MS || this.peakRms < 0.05) {
           if (this.active && !auraLiveChannel.autoTask) {
             useAuraStore.getState().setAuraState(AURA_STATES.LISTENING);
             useAuraStore.getState().setStatusMessage('Sarvam + Groq LIVE — Speak anytime!');
