@@ -17,6 +17,7 @@ class HandLandmarkerManager {
   }
 
   async createWithOptions(vision, modelAssetPath, delegate) {
+    console.info(`[JCB:MediaPipe] Creating HandLandmarker (delegate=${delegate}, model=${modelAssetPath})`);
     return HandLandmarker.createFromOptions(vision, {
       baseOptions: {
         modelAssetPath,
@@ -43,16 +44,20 @@ class HandLandmarkerManager {
     this.initPromise = (async () => {
       let vision;
       try {
+        console.info(`[JCB:MediaPipe] Loading WASM fileset from ${LOCAL_WASM}...`);
         vision = await FilesetResolver.forVisionTasks(LOCAL_WASM);
+        console.info('[JCB:MediaPipe] Local WASM fileset resolved:', vision);
       } catch (localErr) {
-        console.warn('[MediaPipe] Local /wasm failed, trying CDN:', localErr);
+        console.warn('[JCB:MediaPipe] Local /wasm failed, trying CDN:', localErr);
         try {
           vision = await FilesetResolver.forVisionTasks(WASM_CDN);
+          console.info('[JCB:MediaPipe] CDN WASM fileset resolved:', vision);
         } catch (cdnErr) {
           const err = new Error(
             `WASM runtime failed to load (${cdnErr?.message || 'unknown error'})`
           );
           err.stage = 'WASM_LOAD';
+          console.error('[JCB:MediaPipe] WASM_LOAD error:', err);
           throw err;
         }
       }
@@ -67,7 +72,7 @@ class HandLandmarkerManager {
             this.landmarker = await this.createWithOptions(vision, modelUrl, delegate);
             this.activeDelegate = delegate;
             this.activeModelUrl = modelUrl;
-            console.info(`[MediaPipe] HandLandmarker ready (${delegate}, ${modelUrl})`);
+            console.info(`[JCB:MediaPipe] HandLandmarker READY (delegate=${delegate}, model=${modelUrl})`);
             return {
               landmarker: this.landmarker,
               delegate,
@@ -76,7 +81,7 @@ class HandLandmarkerManager {
           } catch (err) {
             lastError = err;
             console.warn(
-              `[MediaPipe] Init failed for (${delegate}, ${modelUrl}):`,
+              `[JCB:MediaPipe] Init failed for (${delegate}, ${modelUrl}):`,
               err?.message || err
             );
           }
@@ -87,6 +92,7 @@ class HandLandmarkerManager {
         `Hand landmark model failed to load (${lastError?.message || 'unknown error'})`
       );
       finalErr.stage = 'MODEL_LOAD';
+      console.error('[JCB:MediaPipe] MODEL_LOAD error:', finalErr);
       throw finalErr;
     })();
 

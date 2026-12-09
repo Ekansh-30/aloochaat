@@ -12,8 +12,18 @@ export function useCamera({ stopOnUnmount = false } = {}) {
   const diagnostics = useControlStore((s) => s.diagnostics);
 
   useEffect(() => {
-    handTrackingService.attachElements(videoRef.current, canvasRef.current);
-  }, [cameraActive]);
+    const videoEl = videoRef.current;
+    const canvasEl = canvasRef.current;
+    // Only bind when this hook instance is actually mounted to a <video> element
+    if (videoEl) {
+      handTrackingService.attachElements(videoEl, canvasEl);
+    }
+    return () => {
+      if (videoEl) {
+        handTrackingService.detachElements(videoEl);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -24,7 +34,9 @@ export function useCamera({ stopOnUnmount = false } = {}) {
   }, [stopOnUnmount]);
 
   const startCamera = useCallback(async () => {
-    handTrackingService.attachElements(videoRef.current, canvasRef.current);
+    if (videoRef.current) {
+      handTrackingService.attachElements(videoRef.current, canvasRef.current);
+    }
     return handTrackingService.startCamera();
   }, []);
 
@@ -34,7 +46,9 @@ export function useCamera({ stopOnUnmount = false } = {}) {
 
   const retryCamera = useCallback(async () => {
     handTrackingService.stopCamera();
-    handTrackingService.attachElements(videoRef.current, canvasRef.current);
+    if (videoRef.current) {
+      handTrackingService.attachElements(videoRef.current, canvasRef.current);
+    }
     return handTrackingService.startCamera();
   }, []);
 

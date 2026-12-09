@@ -3,7 +3,7 @@ import { GESTURE_TYPES } from '../game/gameplay/GameConstants';
 
 /**
  * High-frequency mutable control state read directly by the 3D loop (useFrame)
- * without triggering React component re-renders on every webcam frame.
+ * and HandTrackingOverlay without triggering React component re-renders.
  */
 export const liveControlBuffer = {
   x: 0,
@@ -17,6 +17,10 @@ export const liveControlBuffer = {
   confidence: 0,
   gesture: GESTURE_TYPES.NONE,
   pinchDistance: 1,
+  palmScale: 0,
+  landmarks: null,
+  detectedHands: 0,
+  landmarkCount: 0,
   timestamp: 0,
 };
 
@@ -36,6 +40,8 @@ export const useControlStore = create((set) => ({
 
   // Discrete / throttled status for UI display
   isTracking: false,
+  hadTrackingOnce: false,
+  handTooFar: false,
   gesture: GESTURE_TYPES.NONE,
   isPinching: false,
   isOpenPalm: false,
@@ -51,6 +57,8 @@ export const useControlStore = create((set) => ({
     videoResolution: '0x0',
     mediaPipeStatus: 'Uninitialized',
     mediaPipeDelegate: null,
+    detectedHands: 0,
+    landmarkCount: 0,
     detectionFps: 0,
     lastError: null,
   },
@@ -71,14 +79,16 @@ export const useControlStore = create((set) => ({
     })),
 
   updateTrackingSnapshot: (snapshot) =>
-    set({
+    set((state) => ({
       isTracking: snapshot.isTracking,
+      hadTrackingOnce: state.hadTrackingOnce || snapshot.isTracking,
+      handTooFar: snapshot.isTracking && snapshot.palmScale < 0.12,
       gesture: snapshot.gesture,
       isPinching: snapshot.bucketClosed,
       isOpenPalm: snapshot.isOpenPalm,
       confidence: snapshot.confidence,
       normalizedPos: { x: snapshot.x, y: snapshot.y },
-    }),
+    })),
 
   setCalibrationVerified: (verified) => set({ calibrationVerified: verified }),
   setSensitivity: (sensitivity) => set({ sensitivity }),
@@ -95,8 +105,14 @@ export const useControlStore = create((set) => ({
     liveControlBuffer.isTracking = false;
     liveControlBuffer.confidence = 0;
     liveControlBuffer.gesture = GESTURE_TYPES.NONE;
+    liveControlBuffer.palmScale = 0;
+    liveControlBuffer.landmarks = null;
+    liveControlBuffer.detectedHands = 0;
+    liveControlBuffer.landmarkCount = 0;
     set({
       isTracking: false,
+      hadTrackingOnce: false,
+      handTooFar: false,
       gesture: GESTURE_TYPES.NONE,
       isPinching: false,
       isOpenPalm: false,

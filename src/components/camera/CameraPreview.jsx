@@ -1,6 +1,7 @@
 import { Camera, CameraOff, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useCamera } from '../../hooks/useCamera';
 import { useHandTracking } from '../../hooks/useHandTracking';
+import { HandTrackingOverlay } from './HandTrackingOverlay';
 
 export function CameraPreview({ compact = false }) {
   const {
@@ -13,15 +14,39 @@ export function CameraPreview({ compact = false }) {
     stopCamera,
     retryCamera,
   } = useCamera();
-  const { isTracking, isPinching, isOpenPalm, confidence, modelLoaded, modelError } =
-    useHandTracking();
+  const {
+    isTracking,
+    hadTrackingOnce,
+    handTooFar,
+    isPinching,
+    isOpenPalm,
+    confidence,
+    modelLoaded,
+    modelError,
+  } = useHandTracking();
 
   const activeError = cameraError || modelError;
+
+  const getTrackingMessage = () => {
+    if (modelError) return `AI Error: ${modelError}`;
+    if (!modelLoaded) return 'Loading AI Hand Model...';
+    if (!isTracking) {
+      return hadTrackingOnce ? 'Hand lost – searching...' : 'Show your hand to the camera';
+    }
+    if (handTooFar) return 'Move closer to the camera';
+    if (isPinching) return compact ? 'PINCH DETECTED' : `PINCH DETECTED • ${Math.round(confidence * 100)}%`;
+    if (isOpenPalm) return compact ? 'HAND OPEN' : `HAND OPEN • ${Math.round(confidence * 100)}%`;
+    return compact ? 'Tracking hand...' : `Tracking hand... • ${Math.round(confidence * 100)}%`;
+  };
 
   return (
     <div
       className={`relative overflow-hidden rounded-xl border bg-jcb-dark ${
-        isTracking ? 'border-jcb-yellow/70' : 'border-white/15'
+        isTracking
+          ? isPinching
+            ? 'border-emerald-400/80'
+            : 'border-jcb-yellow/70'
+          : 'border-white/15'
       } ${compact ? 'w-56 h-40' : 'w-full aspect-[4/3]'}`}
     >
       {/* Mirrored Webcam Video */}
@@ -34,12 +59,11 @@ export function CameraPreview({ compact = false }) {
         }`}
       />
 
-      {/* 21-Landmark Overlay Canvas */}
-      <canvas
-        ref={canvasRef}
-        width={640}
-        height={480}
-        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+      {/* Dedicated 21-Landmark Visualization Overlay */}
+      <HandTrackingOverlay
+        videoRef={videoRef}
+        canvasRef={canvasRef}
+        cameraActive={cameraActive && modelLoaded && !modelError}
       />
 
       {/* Inactive / Loading / Error State */}
@@ -65,7 +89,7 @@ export function CameraPreview({ compact = false }) {
 
       {/* Top Status Badges */}
       <div className="absolute top-2 left-2 right-2 flex items-center justify-between pointer-events-none">
-        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-black/70 text-[11px] font-mono">
+        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-black/75 text-[11px] font-mono">
           <span
             className={`w-2 h-2 rounded-full ${
               cameraActive
@@ -75,11 +99,13 @@ export function CameraPreview({ compact = false }) {
                 : 'bg-red-500'
             }`}
           />
-          <span>{cameraActive ? (isTracking ? 'TRACKING' : 'NO HAND') : 'CAM OFF'}</span>
+          <span>
+            {cameraActive ? (isTracking ? 'HAND DETECTED' : 'NO HAND') : 'CAM OFF'}
+          </span>
         </div>
 
         {cameraActive && (
-          <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/70 text-[10px] text-emerald-300 font-mono">
+          <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/75 text-[10px] text-emerald-300 font-mono">
             <ShieldCheck className="w-3 h-3" />
             <span>LOCAL</span>
           </div>
@@ -89,16 +115,16 @@ export function CameraPreview({ compact = false }) {
       {/* Bottom Gesture & Camera Toggle */}
       {cameraActive && !modelError && (
         <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2">
-          <div className="px-2 py-0.5 rounded bg-black/75 text-[11px] font-mono text-gray-200 pointer-events-none">
-            {!modelLoaded
-              ? 'Loading AI Hand Model...'
-              : !isTracking
-              ? 'Show hand'
-              : isPinching
-              ? 'PINCH • CLOSED'
-              : isOpenPalm
-              ? 'PALM • PAUSED'
-              : `ACTIVE • ${Math.round(confidence * 100)}%`}
+          <div
+            className={`px-2.5 py-0.5 rounded bg-black/80 text-[11px] font-mono pointer-events-none ${
+              isPinching
+                ? 'text-emerald-400 font-bold'
+                : isTracking
+                ? 'text-jcb-yellow'
+                : 'text-gray-200'
+            }`}
+          >
+            {getTrackingMessage()}
           </div>
 
           <button

@@ -2,6 +2,8 @@ import { useControlStore } from '../store/controlStore';
 
 export function useHandTracking() {
   const isTracking = useControlStore((s) => s.isTracking);
+  const hadTrackingOnce = useControlStore((s) => s.hadTrackingOnce);
+  const handTooFar = useControlStore((s) => s.handTooFar);
   const gesture = useControlStore((s) => s.gesture);
   const isPinching = useControlStore((s) => s.isPinching);
   const isOpenPalm = useControlStore((s) => s.isOpenPalm);
@@ -14,6 +16,8 @@ export function useHandTracking() {
 
   return {
     isTracking,
+    hadTrackingOnce,
+    handTooFar,
     gesture,
     isPinching,
     isOpenPalm,

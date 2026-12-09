@@ -106,28 +106,20 @@ export function CalibrationPage() {
               {showDiagnostics && (
                 <div className="px-4 pb-3 pt-1 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-mono">
                   <div>
-                    <span className="text-gray-500">Camera Support: </span>
-                    <span className="text-gray-200">{diagnostics.cameraSupport}</span>
+                    <span className="text-gray-500">Webcam: </span>
+                    <span className={cameraActive ? 'text-emerald-400' : 'text-gray-300'}>
+                      {cameraActive ? 'Active' : 'Inactive'} ({diagnostics.cameraSupport})
+                    </span>
                   </div>
                   <div>
                     <span className="text-gray-500">Permission: </span>
                     <span className="text-gray-200 uppercase">{diagnostics.permission}</span>
                   </div>
                   <div>
-                    <span className="text-gray-500">Stream: </span>
-                    <span className={diagnostics.streamActive ? 'text-emerald-400' : 'text-gray-400'}>
-                      {diagnostics.streamActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
-                  <div>
                     <span className="text-gray-500">Video: </span>
                     <span className={diagnostics.videoReady ? 'text-emerald-400' : 'text-amber-400'}>
-                      {diagnostics.videoReady ? 'Ready' : 'Loading'}
+                      {diagnostics.videoReady ? 'Ready' : 'Loading'} ({diagnostics.videoResolution})
                     </span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500">Resolution: </span>
-                    <span className="text-gray-200">{diagnostics.videoResolution}</span>
                   </div>
                   <div>
                     <span className="text-gray-500">MediaPipe: </span>
@@ -151,11 +143,33 @@ export function CalibrationPage() {
                     </span>
                   </div>
                   <div>
+                    <span className="text-gray-500">Hands / Landmarks: </span>
+                    <span className="text-gray-200">
+                      {diagnostics.detectedHands} / {diagnostics.landmarkCount}
+                    </span>
+                  </div>
+                  <div>
                     <span className="text-gray-500">Detection FPS: </span>
                     <span className="text-gray-200">{diagnostics.detectionFps}</span>
                   </div>
+                  <div>
+                    <span className="text-gray-500">Confidence: </span>
+                    <span className="text-gray-200">
+                      {isTracking ? `${Math.round(confidence * 100)}%` : '0%'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Pinch: </span>
+                    <span className={isPinching ? 'text-emerald-400' : 'text-gray-200'}>
+                      {isPinching ? 'PINCH DETECTED' : 'HAND OPEN'}
+                    </span>
+                  </div>
                   <div className="col-span-2 sm:col-span-3 truncate">
-                    <span className="text-gray-500">Latest Error: </span>
+                    <span className="text-gray-500">Hand X/Y: </span>
+                    <span className="text-gray-200">
+                      {normalizedPos.x.toFixed(2)}, {normalizedPos.y.toFixed(2)}
+                    </span>
+                    <span className="text-gray-500"> | Error: </span>
                     <span className={diagnostics.lastError ? 'text-red-400' : 'text-gray-400'}>
                       {diagnostics.lastError || 'None'}
                     </span>
