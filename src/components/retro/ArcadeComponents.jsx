@@ -81,28 +81,36 @@ export function PixelDumperSvg({ className = 'w-16 h-12' }) {
   );
 }
 
-export function PixelJcbLogo({ compact = false }) {
+export function PixelJcbLogo({ compact = false, tvResponsive = false }) {
   return (
     <div className="relative inline-flex flex-col items-center select-none">
-      {/* Top row: Bold Cream/White "JCB" + Arching Excavator Boom */}
+      {/* Top row: Metallic Light-Grey/White "JCB" + Integrated Excavator Arm */}
       <div className="relative flex items-end justify-center leading-none">
         <span
-          className={`font-pixel font-bold tracking-wider text-[#FFF0C5] pixel-title-shadow ${
-            compact ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-5xl md:text-[54px]'
+          className={`font-pixel font-bold tracking-wider text-[#F1F5F9] ${
+            compact
+              ? 'text-2xl sm:text-3xl'
+              : tvResponsive
+              ? 'text-[clamp(16px,2.9vw,42px)]'
+              : 'text-3xl sm:text-5xl md:text-[54px]'
           }`}
           style={{
-            WebkitTextStroke: compact ? '1.5px #241A16' : '2.5px #241A16',
+            paintOrder: 'stroke fill',
+            WebkitTextStroke: compact ? '4px #241A16' : '6px #241A16',
+            textShadow: '0 4px 0 #94A3B8, 0 6px 0 #241A16',
           }}
         >
           JCB
         </span>
 
-        {/* Pixel Excavator Boom & Bucket perched above right side just like reference */}
+        {/* Pixel Excavator Boom & Bucket perched into the JCB logo */}
         <svg
           viewBox="0 0 46 30"
           className={
             compact
-              ? 'w-12 h-8 -ml-2 -mb-1'
+              ? 'w-11 h-8 -ml-2 -mb-1'
+              : tvResponsive
+              ? 'w-[clamp(36px,5.2vw,82px)] h-[clamp(24px,3.6vw,54px)] -ml-1.5 -mb-1 drop-shadow-[3px_3px_0_#241A16]'
               : 'w-16 h-11 sm:w-22 sm:h-14 md:w-24 md:h-16 -ml-2 sm:-ml-3 -mb-1 sm:-mb-2 drop-shadow-[3px_3px_0_#241A16]'
           }
           shapeRendering="crispEdges"
@@ -116,7 +124,7 @@ export function PixelJcbLogo({ compact = false }) {
           <rect x="17" y="2" width="13" height="7" fill="#FFC928" />
           <rect x="19" y="3" width="9" height="2" fill="#FFF0C5" />
           {/* Hydraulic piston */}
-          <rect x="13" y="12" width="9" height="3" fill="#FFF0C5" />
+          <rect x="13" y="12" width="9" height="3" fill="#E2E8F0" />
           {/* Dipper Arm */}
           <rect x="27" y="6" width="7" height="12" fill="#FF8A00" />
           <rect x="29" y="8" width="3" height="9" fill="#FFC928" />
@@ -129,24 +137,33 @@ export function PixelJcbLogo({ compact = false }) {
         </svg>
       </div>
 
-      {/* Bottom row: Giant Extruded Golden-Yellow DIGGER */}
+      {/* Bottom row: Giant Solid Extruded Construction Yellow/Orange DIGGER */}
       <div
         className={`font-pixel font-bold tracking-wider leading-none mt-0.5 text-[#FFC928] ${
-          compact ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-5xl md:text-[56px]'
+          compact
+            ? 'text-2xl sm:text-3xl'
+            : tvResponsive
+            ? 'text-[clamp(17px,3.2vw,46px)]'
+            : 'text-3xl sm:text-5xl md:text-[56px]'
         }`}
         style={{
-          WebkitTextStroke: compact ? '1.5px #241A16' : '2.5px #241A16',
+          paintOrder: 'stroke fill',
+          WebkitTextStroke: compact ? '4px #241A16' : '7px #241A16',
           textShadow: compact
-            ? '0 3px 0 #b85d00, 0 5px 0 #241A16'
-            : '0 4px 0 #E07000, 0 7px 0 #241A16, 4px 7px 0 #241A16',
+            ? '0 3px 0 #D96500, 0 5px 0 #241A16'
+            : '0 4px 0 #E07000, 0 7px 0 #241A16, 3px 7px 0 #241A16',
         }}
       >
         DIGGER
       </div>
 
       {!compact && (
-        <div className="mt-2.5 px-4 py-1 bg-[#50301F]/95 border-[3px] border-[#241A16] shadow-[3px_3px_0_#241A16] text-[10px] sm:text-xs font-arcade font-bold tracking-wider text-[#FFF0C5]">
-          Hand-Controlled Construction Simulator
+        <div
+          className={`mt-1 sm:mt-2 px-2.5 sm:px-3 py-0.5 bg-[#3E2315]/95 border-2 border-[#241A16] shadow-[2px_3px_0_#241A16] font-arcade font-bold tracking-wider text-[#FFF0C5] uppercase ${
+            tvResponsive ? 'text-[clamp(6.5px,0.85vw,11px)]' : 'text-[10px] sm:text-xs'
+          }`}
+        >
+          HAND-CONTROLLED CONSTRUCTION SIMULATOR
         </div>
       )}
     </div>
@@ -473,7 +490,7 @@ export function ArcadeFrame({ children, showBezel = true, mode = 'cabinet' }) {
         </>
       )}
 
-      {/* CENTERPIECE CHUNKY WOOD/BROWN CRT TELEVISION FRAME */}
+      {/* CENTERPIECE CHUNKY PURPLE-BROWN CRT TELEVISION FRAME */}
       <div
         className={`relative z-10 flex flex-col w-full ${
           isRoom
@@ -483,21 +500,24 @@ export function ArcadeFrame({ children, showBezel = true, mode = 'cabinet' }) {
       >
         {/* TV Outer Voxel Shell */}
         <div
-          className={`relative flex-1 flex flex-col overflow-hidden bg-gradient-to-b from-[#5A3F33] via-[#473127] to-[#36241C] ${
+          className={`relative flex-1 flex flex-col overflow-hidden bg-gradient-to-b from-[#4D3A3E] via-[#3E2E31] to-[#2B1F21] ${
             showBezel
-              ? 'p-2 sm:p-3 border-[4px] border-[#241A16] rounded-2xl shadow-[0_8px_0_#241A16,0_14px_28px_rgba(0,0,0,0.55),inset_0_3px_0_rgba(255,240,197,0.18)]'
+              ? 'p-1.5 sm:p-2.5 border-[4px] border-[#241A16] rounded-2xl shadow-[0_8px_0_#241A16,0_14px_28px_rgba(0,0,0,0.55),inset_0_3px_0_rgba(255,240,197,0.16)]'
               : ''
           }`}
         >
           {/* Inner Recessed CRT Bezel & Glass Screen */}
           <div
-            className={`relative flex-1 overflow-hidden bg-[#39A9F5] animate-crt-on ${
+            className={`relative flex-1 min-h-0 w-full overflow-hidden bg-[#39A9F5] animate-crt-on ${
               showBezel
-                ? 'border-[4px] border-[#241A16] rounded-xl shadow-[inset_0_0_16px_rgba(36,26,22,0.5)]'
+                ? 'border-[4px] border-[#241A16] rounded-xl shadow-[inset_0_0_16px_rgba(36,26,22,0.45)]'
                 : ''
             }`}
           >
-            {children}
+            {/* Definite-sized inset container so 100%-height children & WebGL Canvas never collapse */}
+            <div className="absolute inset-0 w-full h-full">
+              {children}
+            </div>
 
             {crtEnabled && (
               <>
@@ -509,7 +529,7 @@ export function ArcadeFrame({ children, showBezel = true, mode = 'cabinet' }) {
 
           {/* Chunky TV Bottom Control Bezel with Speaker Vents, JCB DIGGER Plaque & Green LEDs */}
           {showBezel && (
-            <div className="mt-1.5 sm:mt-2 h-8 sm:h-10 px-3 sm:px-5 flex items-center justify-between bg-gradient-to-b from-[#52392D] to-[#3B271F] border-[3px] border-[#241A16] rounded-lg shadow-[inset_0_2px_0_rgba(255,240,197,0.14)]">
+            <div className="mt-1.5 h-8 sm:h-9 px-3 sm:px-5 flex items-center justify-between bg-gradient-to-b from-[#443235] to-[#2F2123] border-[3px] border-[#241A16] rounded-lg shadow-[inset_0_2px_0_rgba(255,240,197,0.12)]">
               <div className="flex items-center gap-3">
                 <SpeakerVentGrid />
                 <span className="hidden md:inline text-[10px] font-arcade text-[#FFF0C5]/75 tracking-widest">
@@ -517,7 +537,7 @@ export function ArcadeFrame({ children, showBezel = true, mode = 'cabinet' }) {
                 </span>
               </div>
 
-              <div className="px-3 py-0.5 bg-[#241A16] border-2 border-[#754326] text-[#FFC928] font-pixel text-[9px] sm:text-[11px] tracking-widest">
+              <div className="px-3 py-0.5 bg-[#241A16] border-2 border-[#5B4447] text-[#FFF0C5] font-pixel text-[9px] sm:text-[11px] tracking-widest">
                 JCB DIGGER
               </div>
 
@@ -526,7 +546,7 @@ export function ArcadeFrame({ children, showBezel = true, mode = 'cabinet' }) {
                 <div className="flex items-center gap-1.5 mr-1">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#64B947] border border-[#241A16] shadow-[0_0_8px_#64B947]" />
                   <span className="w-2.5 h-2.5 rounded-full bg-[#86EFAC] border border-[#241A16] shadow-[0_0_6px_#86EFAC]" />
-                  <span className="hidden sm:inline-block w-2 h-2 rounded-full bg-[#754326] border border-[#241A16]" />
+                  <span className="hidden sm:inline-block w-2 h-2 rounded-full bg-[#5B4447] border border-[#241A16]" />
                 </div>
 
                 <button

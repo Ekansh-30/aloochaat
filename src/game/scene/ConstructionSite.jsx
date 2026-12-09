@@ -248,7 +248,7 @@ function DumpTruck({ position, rotationY, fillRatio, highlighted, hasLoadToDump 
   );
 }
 
-function TowerCrane({ position }) {
+function TowerCrane({ position, height = 11 }) {
   const jibRef = useRef();
   useFrame((state) => {
     if (jibRef.current) {
@@ -259,32 +259,32 @@ function TowerCrane({ position }) {
   return (
     <group position={position} name="BackgroundTowerCrane">
       {/* Mast */}
-      <mesh position={[0, 5.5, 0]} castShadow>
-        <boxGeometry args={[0.92, 11, 0.92]} />
+      <mesh position={[0, height / 2, 0]} castShadow>
+        <boxGeometry args={[0.88, height, 0.88]} />
         <meshStandardMaterial color="#FFC928" roughness={0.45} />
       </mesh>
       {/* Operator Pod */}
-      <mesh position={[0, 10.6, 0]}>
-        <boxGeometry args={[1.45, 1.15, 1.45]} />
+      <mesh position={[0, height - 0.3, 0]}>
+        <boxGeometry args={[1.4, 1.05, 1.4]} />
         <meshStandardMaterial color="#FF8A00" roughness={0.42} />
       </mesh>
       {/* Rotating Jib */}
-      <group ref={jibRef} position={[0, 11.4, 0]}>
-        <mesh position={[2.8, 0, 0]} castShadow>
-          <boxGeometry args={[9.6, 0.62, 0.66]} />
+      <group ref={jibRef} position={[0, height + 0.45, 0]}>
+        <mesh position={[2.4, 0, 0]} castShadow>
+          <boxGeometry args={[8.8, 0.58, 0.62]} />
           <meshStandardMaterial color="#FFC928" roughness={0.42} />
         </mesh>
-        <mesh position={[-2.2, 0.1, 0]}>
-          <boxGeometry args={[2.1, 1.15, 1.15]} />
+        <mesh position={[-2.0, 0.1, 0]}>
+          <boxGeometry args={[1.95, 1.05, 1.05]} />
           <meshStandardMaterial color="#50301F" roughness={0.6} />
         </mesh>
         {/* Cable & Hook */}
-        <mesh position={[5.6, -2.2, 0]}>
-          <boxGeometry args={[0.09, 4.2, 0.09]} />
+        <mesh position={[4.8, -1.9, 0]}>
+          <boxGeometry args={[0.09, 3.6, 0.09]} />
           <meshStandardMaterial color="#241A16" />
         </mesh>
-        <mesh position={[5.6, -4.4, 0]}>
-          <boxGeometry args={[0.5, 0.5, 0.5]} />
+        <mesh position={[4.8, -3.8, 0]}>
+          <boxGeometry args={[0.48, 0.48, 0.48]} />
           <meshStandardMaterial color="#EF4444" />
         </mesh>
       </group>
@@ -558,16 +558,21 @@ export function ConstructionSite({ previewMode = false }) {
       </mesh>
 
       {/* Voxel Soil Excavation Pit (Left) */}
-      <VoxelSoilPit
-        radius={mission.digRadius || SITE_ZONES.DIG_ZONE.radius}
-        highlighted={!previewMode && inDigZone}
-      />
+      <group
+        position={previewMode ? [0.65, -0.05, 0.4] : [0, 0, 0]}
+        scale={previewMode ? [0.82, 0.52, 0.82] : [1, 1, 1]}
+      >
+        <VoxelSoilPit
+          radius={mission.digRadius || SITE_ZONES.DIG_ZONE.radius}
+          highlighted={!previewMode && inDigZone}
+        />
+      </group>
 
       {/* Yellow & Orange Dump Truck (Right) */}
       <DumpTruck
-        position={SITE_ZONES.DUMP_TRUCK.position}
-        rotationY={SITE_ZONES.DUMP_TRUCK.rotationY}
-        fillRatio={previewMode ? 0.55 : fillRatio}
+        position={previewMode ? [3.45, 0, 1.7] : SITE_ZONES.DUMP_TRUCK.position}
+        rotationY={previewMode ? -1.18 : SITE_ZONES.DUMP_TRUCK.rotationY}
+        fillRatio={previewMode ? 0.85 : fillRatio}
         highlighted={!previewMode && inUnloadZone}
         hasLoadToDump={!previewMode && bucketFill > 0}
       />
@@ -600,6 +605,12 @@ export function ConstructionSite({ previewMode = false }) {
       <SafetyBarrier position={[0, 0, -4.4]} rotationY={0} />
       <SafetyBarrier position={[5.6, 0, -2.5]} rotationY={-0.42} />
       <SafetyBarrier position={[6.1, 0, 4.5]} rotationY={-0.38} />
+      {previewMode && (
+        <>
+          <SafetyBarrier position={[1.95, 0, 4.65]} rotationY={0.22} />
+          <SafetyBarrier position={[4.1, 0, 4.5]} rotationY={-0.24} />
+        </>
+      )}
 
       <SafetyCone position={[-5.2, 0, 4.8]} />
       <SafetyCone position={[-1.9, 0, 5.5]} />
@@ -607,8 +618,11 @@ export function ConstructionSite({ previewMode = false }) {
       <SafetyCone position={[7.4, 0, 3.2]} />
 
       {/* Background Retro Construction Skyline */}
-      <BackgroundBuilding position={[6.5, 0, -12.5]} />
-      <TowerCrane position={[11.2, 0, -11.5]} />
+      <BackgroundBuilding position={previewMode ? [4.8, 0, -12.5] : [6.5, 0, -12.5]} />
+      <TowerCrane
+        position={previewMode ? [7.6, 0, -11.5] : [11.2, 0, -11.5]}
+        height={previewMode ? 8.2 : 11}
+      />
 
       {/* Swaying Voxel Trees */}
       <VoxelTree position={[-11.2, 0, -8]} scale={1.15} phase={0.2} />

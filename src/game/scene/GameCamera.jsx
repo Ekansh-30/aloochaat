@@ -9,9 +9,9 @@ export function GameCamera({ previewMode = false }) {
 
   useEffect(() => {
     if (!previewMode) {
-      camera.position.set(0, 6.4, 10.2);
-      camera.lookAt(0, 1.0, 1.4);
-      basePosRef.current = [0, 6.4, 10.2];
+      camera.position.set(0, 5.2, 9.6);
+      camera.lookAt(0, 1.2, 1.3);
+      basePosRef.current = [0, 5.2, 9.6];
     } else {
       camera.position.set(0, 4.1, 9.8);
       camera.lookAt(0, 1.65, 0.8);
