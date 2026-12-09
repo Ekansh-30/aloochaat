@@ -1,12 +1,14 @@
-import { lerp } from '../utils/helpers';
+import { clamp, lerp } from '../utils/helpers';
 
 /**
- * Exponential moving average smoother to eliminate webcam jitter
- * without introducing sluggish latency.
+ * Velocity-adaptive exponential smoother:
+ * - Low alpha when hand is steady (eliminates jitter)
+ * - Higher alpha during intentional sweeps (reduces lag)
  */
 export class MovementSmoother {
-  constructor(alpha = 0.28) {
-    this.alpha = alpha;
+  constructor(minAlpha = 0.2, maxAlpha = 0.55) {
+    this.minAlpha = minAlpha;
+    this.maxAlpha = maxAlpha;
     this.initialized = false;
     this.x = 0;
     this.y = 0;
@@ -20,9 +22,11 @@ export class MovementSmoother {
       this.pinchRatio = rawPinchRatio;
       this.initialized = true;
     } else {
-      this.x = lerp(this.x, rawX, this.alpha);
-      this.y = lerp(this.y, rawY, this.alpha);
-      this.pinchRatio = lerp(this.pinchRatio, rawPinchRatio, 0.4);
+      const speed = Math.hypot(rawX - this.x, rawY - this.y);
+      const dynamicAlpha = clamp(this.minAlpha + speed * 1.4, this.minAlpha, this.maxAlpha);
+      this.x = lerp(this.x, rawX, dynamicAlpha);
+      this.y = lerp(this.y, rawY, dynamicAlpha);
+      this.pinchRatio = lerp(this.pinchRatio, rawPinchRatio, 0.45);
     }
 
     return {

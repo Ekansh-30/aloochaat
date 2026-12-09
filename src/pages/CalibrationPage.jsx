@@ -1,19 +1,53 @@
-import React from 'react';
-import { ArrowLeft, CheckCircle2, Play, Sliders } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Activity, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Play, Sliders } from 'lucide-react';
 import { CameraPreview } from '../components/camera/CameraPreview';
 import { GAME_STATES } from '../game/gameplay/GameConstants';
 import { useCamera } from '../hooks/useCamera';
 import { useGameControls } from '../hooks/useGameControls';
 import { useHandTracking } from '../hooks/useHandTracking';
+import { useControlStore } from '../store/controlStore';
 import { useGameStore } from '../store/gameStore';
+import { handLandmarkerManager } from '../vision/HandLandmarker';
 
 export function CalibrationPage() {
   const setGameState = useGameStore((s) => s.setGameState);
   const startMission = useGameStore((s) => s.startMission);
 
-  const { cameraActive, stopCamera } = useCamera();
+  const { cameraActive, diagnostics, stopCamera } = useCamera();
   const { isTracking, isPinching, isOpenPalm, normalizedPos, confidence } = useHandTracking();
   const { sensitivity, deadZone, setSensitivity, setDeadZone } = useGameControls();
+  const [showDiagnostics, setShowDiagnostics] = useState(import.meta.env.DEV);
+
+  // Pre-warm MediaPipe Hand Landmarker on Calibration mount so startup is instant
+  useEffect(() => {
+    let active = true;
+    const store = useControlStore.getState();
+    if (!store.modelLoaded) {
+      store.updateDiagnostics({ mediaPipeStatus: 'Loading' });
+      handLandmarkerManager
+        .initialize()
+        .then(({ delegate }) => {
+          if (!active) return;
+          useControlStore.getState().setModelStatus({ modelLoaded: true, modelError: null });
+          useControlStore.getState().updateDiagnostics({
+            mediaPipeStatus: 'Initialized',
+            mediaPipeDelegate: delegate,
+          });
+        })
+        .catch((err) => {
+          if (!active) return;
+          const msg = err?.message || 'MediaPipe initialization failed.';
+          useControlStore.getState().setModelStatus({ modelLoaded: false, modelError: msg });
+          useControlStore.getState().updateDiagnostics({
+            mediaPipeStatus: 'Failed',
+            lastError: msg,
+          });
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const readyToStart = cameraActive && isTracking;
 
@@ -50,6 +84,85 @@ export function CalibrationPage() {
               Position your hand comfortably in frame. Move up/down/left/right and test pinching
               your thumb and index finger together.
             </p>
+
+            {/* Collapsible Sensor Diagnostics Panel */}
+            <div className="hud-panel rounded-xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowDiagnostics((v) => !v)}
+                className="w-full px-4 py-2.5 flex items-center justify-between text-xs font-mono text-gray-300 hover:text-white transition"
+              >
+                <span className="flex items-center gap-2">
+                  <Activity className="w-3.5 h-3.5 text-jcb-yellow" />
+                  <span>SENSOR DIAGNOSTICS</span>
+                </span>
+                {showDiagnostics ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+              </button>
+
+              {showDiagnostics && (
+                <div className="px-4 pb-3 pt-1 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-mono">
+                  <div>
+                    <span className="text-gray-500">Camera Support: </span>
+                    <span className="text-gray-200">{diagnostics.cameraSupport}</span>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Permission: </span>
+                    <span className="text-gray-200 uppercase">{diagnostics.permission}</span>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Stream: </span>
+                    <span className={diagnostics.streamActive ? 'text-emerald-400' : 'text-gray-400'}>
+                      {diagnostics.streamActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Video: </span>
+                    <span className={diagnostics.videoReady ? 'text-emerald-400' : 'text-amber-400'}>
+                      {diagnostics.videoReady ? 'Ready' : 'Loading'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Resolution: </span>
+                    <span className="text-gray-200">{diagnostics.videoResolution}</span>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">MediaPipe: </span>
+                    <span
+                      className={
+                        diagnostics.mediaPipeStatus === 'Initialized'
+                          ? 'text-emerald-400'
+                          : diagnostics.mediaPipeStatus === 'Failed'
+                          ? 'text-red-400'
+                          : 'text-amber-400'
+                      }
+                    >
+                      {diagnostics.mediaPipeStatus}
+                      {diagnostics.mediaPipeDelegate ? ` (${diagnostics.mediaPipeDelegate})` : ''}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Hand: </span>
+                    <span className={isTracking ? 'text-emerald-400' : 'text-gray-400'}>
+                      {isTracking ? 'Detected' : 'Not detected'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Detection FPS: </span>
+                    <span className="text-gray-200">{diagnostics.detectionFps}</span>
+                  </div>
+                  <div className="col-span-2 sm:col-span-3 truncate">
+                    <span className="text-gray-500">Latest Error: </span>
+                    <span className={diagnostics.lastError ? 'text-red-400' : 'text-gray-400'}>
+                      {diagnostics.lastError || 'None'}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Right: Telemetry & Tuning */}

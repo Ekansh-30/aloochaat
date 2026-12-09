@@ -8,6 +8,7 @@ export function useHandTracking() {
   const confidence = useControlStore((s) => s.confidence);
   const normalizedPos = useControlStore((s) => s.normalizedPos);
   const modelLoaded = useControlStore((s) => s.modelLoaded);
+  const modelError = useControlStore((s) => s.modelError);
   const calibrationVerified = useControlStore((s) => s.calibrationVerified);
   const setCalibrationVerified = useControlStore((s) => s.setCalibrationVerified);
 
@@ -19,6 +20,7 @@ export function useHandTracking() {
     confidence,
     normalizedPos,
     modelLoaded,
+    modelError,
     calibrationVerified,
     setCalibrationVerified,
   };

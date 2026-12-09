@@ -9,6 +9,7 @@ export function useCamera({ stopOnUnmount = false } = {}) {
   const cameraActive = useControlStore((s) => s.cameraActive);
   const cameraLoading = useControlStore((s) => s.cameraLoading);
   const cameraError = useControlStore((s) => s.cameraError);
+  const diagnostics = useControlStore((s) => s.diagnostics);
 
   useEffect(() => {
     handTrackingService.attachElements(videoRef.current, canvasRef.current);
@@ -31,13 +32,21 @@ export function useCamera({ stopOnUnmount = false } = {}) {
     handTrackingService.stopCamera();
   }, []);
 
+  const retryCamera = useCallback(async () => {
+    handTrackingService.stopCamera();
+    handTrackingService.attachElements(videoRef.current, canvasRef.current);
+    return handTrackingService.startCamera();
+  }, []);
+
   return {
     videoRef,
     canvasRef,
     cameraActive,
     cameraLoading,
     cameraError,
+    diagnostics,
     startCamera,
     stopCamera,
+    retryCamera,
   };
 }

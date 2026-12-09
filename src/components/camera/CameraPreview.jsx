@@ -1,12 +1,22 @@
-import React from 'react';
-import { Camera, CameraOff, ShieldCheck } from 'lucide-react';
+import { Camera, CameraOff, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useCamera } from '../../hooks/useCamera';
 import { useHandTracking } from '../../hooks/useHandTracking';
 
 export function CameraPreview({ compact = false }) {
-  const { videoRef, canvasRef, cameraActive, cameraLoading, cameraError, startCamera, stopCamera } =
-    useCamera();
-  const { isTracking, isPinching, isOpenPalm, confidence } = useHandTracking();
+  const {
+    videoRef,
+    canvasRef,
+    cameraActive,
+    cameraLoading,
+    cameraError,
+    startCamera,
+    stopCamera,
+    retryCamera,
+  } = useCamera();
+  const { isTracking, isPinching, isOpenPalm, confidence, modelLoaded, modelError } =
+    useHandTracking();
+
+  const activeError = cameraError || modelError;
 
   return (
     <div
@@ -29,24 +39,25 @@ export function CameraPreview({ compact = false }) {
         ref={canvasRef}
         width={640}
         height={480}
-        className="absolute inset-0 w-full h-full pointer-events-none"
+        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
       />
 
       {/* Inactive / Loading / Error State */}
-      {!cameraActive && (
+      {(!cameraActive || modelError) && (
         <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-jcb-charcoal/95">
           <CameraOff className="w-8 h-8 text-gray-400 mb-2" />
-          <p className="text-xs text-gray-300 mb-3">
+          <p className="text-xs text-gray-300 mb-3 max-w-xs leading-relaxed">
             {cameraLoading
               ? 'Initializing webcam & MediaPipe...'
-              : cameraError || 'Webcam is currently off'}
+              : activeError || 'Webcam is currently off'}
           </p>
           {!cameraLoading && (
             <button
-              onClick={startCamera}
-              className="px-3 py-1.5 rounded-lg bg-jcb-yellow text-black font-semibold text-xs hover:bg-jcb-amber transition"
+              onClick={activeError ? retryCamera : startCamera}
+              className="px-3.5 py-1.5 rounded-lg bg-jcb-yellow text-black font-semibold text-xs hover:bg-jcb-amber transition inline-flex items-center gap-1.5"
             >
-              Enable Camera
+              {activeError && <RefreshCw className="w-3.5 h-3.5" />}
+              <span>{activeError ? 'Retry Camera' : 'Enable Camera'}</span>
             </button>
           )}
         </div>
@@ -76,10 +87,12 @@ export function CameraPreview({ compact = false }) {
       </div>
 
       {/* Bottom Gesture & Camera Toggle */}
-      {cameraActive && (
+      {cameraActive && !modelError && (
         <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2">
           <div className="px-2 py-0.5 rounded bg-black/75 text-[11px] font-mono text-gray-200 pointer-events-none">
-            {!isTracking
+            {!modelLoaded
+              ? 'Loading AI Hand Model...'
+              : !isTracking
               ? 'Show hand'
               : isPinching
               ? 'PINCH • CLOSED'

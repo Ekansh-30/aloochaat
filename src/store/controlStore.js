@@ -6,13 +6,11 @@ import { GESTURE_TYPES } from '../game/gameplay/GameConstants';
  * without triggering React component re-renders on every webcam frame.
  */
 export const liveControlBuffer = {
-  // Normalized hand position in [-1, 1] (x: left/right, y: down/up)
   x: 0,
   y: 0,
-  // Target mechanical deltas/commands derived by GestureDetector
-  turretInput: 0, // -1..1 (left/right swing)
-  boomInput: 0, // -1..1 (down/up)
-  dipperInput: 0, // -1..1 (retract/extend)
+  turretInput: 0,
+  boomInput: 0,
+  dipperInput: 0,
   bucketClosed: false,
   isOpenPalm: false,
   isTracking: false,
@@ -22,8 +20,12 @@ export const liveControlBuffer = {
   timestamp: 0,
 };
 
+const hasMediaDevices =
+  typeof navigator !== 'undefined' &&
+  Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
 /**
- * Low-frequency reactive store for UI/HUD indicators, camera lifecycle, and settings.
+ * Low-frequency reactive store for UI/HUD indicators, camera lifecycle, diagnostics, and settings.
  */
 export const useControlStore = create((set) => ({
   cameraActive: false,
@@ -40,6 +42,19 @@ export const useControlStore = create((set) => ({
   confidence: 0,
   normalizedPos: { x: 0, y: 0 },
 
+  // Diagnostic telemetry (updated at low frequency)
+  diagnostics: {
+    cameraSupport: hasMediaDevices ? 'Available' : 'Unavailable',
+    permission: 'unknown',
+    streamActive: false,
+    videoReady: false,
+    videoResolution: '0x0',
+    mediaPipeStatus: 'Uninitialized',
+    mediaPipeDelegate: null,
+    detectionFps: 0,
+    lastError: null,
+  },
+
   // Calibration & tuning parameters
   sensitivity: 1.0,
   deadZone: 0.12,
@@ -49,6 +64,11 @@ export const useControlStore = create((set) => ({
 
   setCameraStatus: (partial) => set(partial),
   setModelStatus: (partial) => set(partial),
+
+  updateDiagnostics: (partial) =>
+    set((state) => ({
+      diagnostics: { ...state.diagnostics, ...partial },
+    })),
 
   updateTrackingSnapshot: (snapshot) =>
     set({
