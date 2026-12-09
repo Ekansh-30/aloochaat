@@ -61,6 +61,11 @@ export function useKeyboardControls() {
         }
       }
 
+      if (e.code === 'KeyC' && !e.repeat) {
+        useControlStore.getState().captureNeutralPose();
+        return;
+      }
+
       if (e.code === 'Space' && !e.repeat) {
         liveControlBuffer.keyboard.bucketClosed = !liveControlBuffer.keyboard.bucketClosed;
         useControlStore

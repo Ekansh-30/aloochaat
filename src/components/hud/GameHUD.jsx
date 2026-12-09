@@ -5,6 +5,7 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  Crosshair,
   Home,
   Keyboard,
   LogOut,
@@ -18,6 +19,7 @@ import {
 import { CONTROL_MODES, GAME_STATES, MISSIONS } from '../../game/gameplay/GameConstants';
 import { useGameControls } from '../../hooks/useGameControls';
 import { useHandTracking } from '../../hooks/useHandTracking';
+import { useControlStore } from '../../store/controlStore';
 import { useGameStore } from '../../store/gameStore';
 import { formatTime } from '../../utils/helpers';
 import { CameraPreview } from '../camera/CameraPreview';
@@ -58,8 +60,16 @@ export function GameHUD() {
   const toggleSound = useGameStore((s) => s.toggleSound);
   const toggleCrt = useGameStore((s) => s.toggleCrt);
 
-  const { isTracking, isPinching, isOpenPalm } = useHandTracking();
+  const {
+    isTracking,
+    hadTrackingOnce,
+    isPinching,
+    isOpenPalm,
+    confidence,
+    detectionFps,
+  } = useHandTracking();
   const { sensitivity, deadZone, setSensitivity, setDeadZone } = useGameControls();
+  const captureNeutralPose = useControlStore((s) => s.captureNeutralPose);
 
   const [showSettings, setShowSettings] = useState(false);
   const [pauseSettingsOpen, setPauseSettingsOpen] = useState(false);
@@ -86,12 +96,19 @@ export function GameHUD() {
       {/* TOP BAR: Compact Wood-Brown & Construction-Yellow HUD Panels */}
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         {/* Top Left: Mission Objective & Dumper Loading Progress */}
-        <div className="pixel-panel pointer-events-auto px-3.5 py-2.5 min-w-[235px] sm:min-w-[268px]">
-          <div className="flex items-center justify-between gap-3 text-[10px] font-arcade mb-1">
-            <span className="px-1.5 py-0.5 bg-[#FFC928] border border-[#241A16] text-[#241A16] font-bold">
-              STAGE 0{mission.number} • {mission.title}
-            </span>
-            <span className="text-[#FFF0C5] font-bold">NEED: {remainingUnits}%</span>
+        <div className="pixel-panel pointer-events-auto px-3.5 py-2.5 min-w-[245px] sm:min-w-[278px]">
+          <div className="flex items-center justify-between gap-2 text-[10px] font-arcade mb-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <img
+                src="/diggy-logo.jpg"
+                alt="Diggy"
+                className="w-5 h-5 object-cover rounded border border-[#241A16] shrink-0"
+              />
+              <span className="px-1.5 py-0.5 bg-[#FFC928] border border-[#241A16] text-[#241A16] font-bold truncate">
+                STAGE 0{mission.number} • {mission.title}
+              </span>
+            </div>
+            <span className="text-[#FFF0C5] font-bold shrink-0">NEED: {remainingUnits}%</span>
           </div>
 
           <PixelProgressBar
@@ -205,8 +222,10 @@ export function GameHUD() {
             <span className="hidden sm:inline">
               {controlMode === CONTROL_MODES.WEBCAM
                 ? isTracking
-                  ? 'HAND OK'
-                  : 'CAM WAIT'
+                  ? `HAND DETECTED • ${detectionFps} FPS`
+                  : hadTrackingOnce
+                  ? 'TRACKING LOST'
+                  : 'SEARCHING HAND'
                 : 'KEYBOARD'}
             </span>
           </button>
@@ -317,15 +336,23 @@ export function GameHUD() {
           )}
         </div>
 
-        <div className="pixel-panel hidden sm:block px-3.5 py-2.5 text-[11px] font-arcade space-y-1 min-w-[220px]">
+        <div className="pixel-panel hidden sm:block px-3.5 py-2.5 text-[11px] font-arcade space-y-1 min-w-[242px] pointer-events-auto">
           <div className="flex items-center justify-between text-[#FFC928] font-bold">
             <span>OPERATOR STATUS</span>
-            <span className={isTracking ? 'text-[#86EFAC]' : 'text-[#39A9F5]'}>
+            <span
+              className={
+                controlMode === CONTROL_MODES.KEYBOARD
+                  ? 'text-[#39A9F5]'
+                  : isTracking
+                  ? 'text-[#86EFAC]'
+                  : 'text-[#EF4444]'
+              }
+            >
               {controlMode === CONTROL_MODES.KEYBOARD
                 ? 'KEY-MODE'
                 : isTracking
-                ? 'HAND OK'
-                : 'SEARCH'}
+                ? 'HAND DETECTED'
+                : 'TRACKING LOST'}
             </span>
           </div>
           <div className="flex justify-between text-[#FFF0C5]">
@@ -333,7 +360,7 @@ export function GameHUD() {
             <span className={isPinching ? 'text-[#86EFAC] font-bold' : 'text-[#FFF0C5]'}>
               {controlMode === CONTROL_MODES.WEBCAM
                 ? isPinching
-                  ? 'PINCHED'
+                  ? 'PINCH ACTIVE'
                   : 'OPEN'
                 : isPinching
                 ? 'CLOSED (SPACE)'
@@ -341,11 +368,25 @@ export function GameHUD() {
             </span>
           </div>
           <div className="flex justify-between text-[#FFF0C5]">
-            <span>Pose State</span>
+            <span>Pose / Rate</span>
             <span className={isOpenPalm ? 'text-[#39A9F5] font-bold' : 'text-[#FFC928]'}>
-              {isOpenPalm ? 'PALM HOLD' : 'ACTIVE'}
+              {controlMode === CONTROL_MODES.WEBCAM
+                ? `${isOpenPalm ? 'PALM HOLD' : 'STEER'} • ${Math.round(confidence * 100)}% • ${detectionFps}fps`
+                : 'MANUAL'}
             </span>
           </div>
+          {controlMode === CONTROL_MODES.WEBCAM && (
+            <button
+              type="button"
+              onClick={captureNeutralPose}
+              disabled={!isTracking}
+              title="Re-center neutral hand position (C)"
+              className="w-full mt-1 py-1 px-2 bg-[#39A9F5] hover:bg-[#60BFFF] disabled:opacity-45 border-2 border-[#241A16] text-[#241A16] font-bold text-[10px] flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <Crosshair className="w-3 h-3" />
+              <span>RE-CENTER HAND (C)</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -420,11 +461,11 @@ export function GameHUD() {
                   <AlertTriangle className="w-8 h-8 text-[#241A16]" />
                 </div>
                 <h3 className="font-pixel text-base text-[#FFC928] pixel-title-sm-shadow">
-                  HAND TRACKING LOST
+                  TRACKING LOST
                 </h3>
                 <p className="font-readable font-semibold text-xs sm:text-sm text-[#FFF0C5] leading-relaxed">
-                  Excavator hydraulics paused safely. Show your hand clearly to the camera to
-                  resume, or switch to Keyboard Mode!
+                  Excavator stopped safely &amp; progress preserved. Show your hand to the camera —
+                  tracking will resume automatically!
                 </p>
                 <div className="flex flex-col gap-2.5 pt-1">
                   <PixelButton
@@ -433,7 +474,7 @@ export function GameHUD() {
                     onClick={resumeGame}
                     className="w-full py-3 text-xs"
                   >
-                    {isTracking ? 'RESUME OPERATION' : 'WAITING FOR HAND...'}
+                    {isTracking ? 'RESUMING...' : 'SHOW HAND TO AUTO-RESUME'}
                   </PixelButton>
                   <PixelButton
                     variant="sky"

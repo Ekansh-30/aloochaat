@@ -1,18 +1,26 @@
 import { create } from 'zustand';
 import { GESTURE_TYPES } from '../game/gameplay/GameConstants';
+import { clamp } from '../utils/helpers';
 
 /**
- * High-frequency mutable control state read directly by the 3D loop (useFrame)
- * and HandTrackingOverlay without triggering React component re-renders.
+ * High-frequency mutable control state read directly by the 3D loop (useFrame),
+ * VirtualHandOverlay, and HandTrackingOverlay without triggering React re-renders.
  */
 export const liveControlBuffer = {
   x: 0,
   y: 0,
+  cursorX: 0.5,
+  cursorY: 0.5,
+  thumbX: 0.5,
+  thumbY: 0.5,
+  rawAnchorX: 0.5,
+  rawAnchorY: 0.5,
   turretInput: 0,
   boomInput: 0,
   dipperInput: 0,
   bucketClosed: false,
   isOpenPalm: false,
+  isFist: false,
   isTracking: false,
   confidence: 0,
   gesture: GESTURE_TYPES.NONE,
@@ -21,6 +29,7 @@ export const liveControlBuffer = {
   landmarks: null,
   detectedHands: 0,
   landmarkCount: 0,
+  fps: 0,
   timestamp: 0,
   // Keyboard fallback & calibration rig test overrides
   keyboard: {
@@ -53,8 +62,10 @@ export const useControlStore = create((set) => ({
   gesture: GESTURE_TYPES.NONE,
   isPinching: false,
   isOpenPalm: false,
+  isFist: false,
   confidence: 0,
   normalizedPos: { x: 0, y: 0 },
+  cursorPos: { x: 0.5, y: 0.5 },
   palmScale: 0,
 
   // Diagnostic telemetry (updated at low frequency)
@@ -73,9 +84,12 @@ export const useControlStore = create((set) => ({
   },
 
   // Calibration & tuning parameters
-  sensitivity: 1.1,
-  deadZone: 0.12,
+  sensitivity: 1.15,
+  deadZone: 0.1,
+  neutralX: 0.5,
+  neutralY: 0.5,
   neutralPalmScale: 0.22,
+  isNeutralCalibrated: false,
   calibrationSteps: {
     handDetected: false,
     boomTested: false,
@@ -97,8 +111,8 @@ export const useControlStore = create((set) => ({
       const steps = { ...state.calibrationSteps };
       if (snapshot.isTracking) {
         steps.handDetected = true;
-        if (Math.abs(snapshot.y) > 0.22) steps.boomTested = true;
-        if (Math.abs(snapshot.x) > 0.22) steps.swingTested = true;
+        if (Math.abs(snapshot.y) > 0.18) steps.boomTested = true;
+        if (Math.abs(snapshot.x) > 0.18) steps.swingTested = true;
         if (snapshot.bucketClosed) steps.pinchTested = true;
       }
       const verified =
@@ -108,23 +122,55 @@ export const useControlStore = create((set) => ({
       return {
         isTracking: snapshot.isTracking,
         hadTrackingOnce: state.hadTrackingOnce || snapshot.isTracking,
-        handTooFar: snapshot.isTracking && snapshot.palmScale < 0.11,
+        handTooFar: snapshot.isTracking && snapshot.palmScale < 0.1,
         gesture: snapshot.gesture,
         isPinching: snapshot.bucketClosed,
         isOpenPalm: snapshot.isOpenPalm,
+        isFist: Boolean(snapshot.isFist),
         confidence: snapshot.confidence,
         normalizedPos: { x: snapshot.x, y: snapshot.y },
+        cursorPos: { x: snapshot.cursorX ?? 0.5, y: snapshot.cursorY ?? 0.5 },
         palmScale: snapshot.palmScale,
         calibrationSteps: steps,
         calibrationVerified: verified,
       };
     }),
 
+  captureNeutralPose: () =>
+    set((state) => {
+      if (!liveControlBuffer.isTracking) return state;
+      return {
+        neutralX: clamp(liveControlBuffer.rawAnchorX, 0.28, 0.72),
+        neutralY: clamp(liveControlBuffer.rawAnchorY, 0.28, 0.72),
+        neutralPalmScale:
+          liveControlBuffer.palmScale > 0.08
+            ? liveControlBuffer.palmScale
+            : state.neutralPalmScale,
+        isNeutralCalibrated: true,
+      };
+    }),
+
   captureNeutralDepth: () =>
-    set((state) => ({
-      neutralPalmScale:
-        liveControlBuffer.palmScale > 0.08 ? liveControlBuffer.palmScale : state.neutralPalmScale,
-    })),
+    set((state) => {
+      if (!liveControlBuffer.isTracking) return state;
+      return {
+        neutralX: clamp(liveControlBuffer.rawAnchorX, 0.28, 0.72),
+        neutralY: clamp(liveControlBuffer.rawAnchorY, 0.28, 0.72),
+        neutralPalmScale:
+          liveControlBuffer.palmScale > 0.08
+            ? liveControlBuffer.palmScale
+            : state.neutralPalmScale,
+        isNeutralCalibrated: true,
+      };
+    }),
+
+  resetNeutralPose: () =>
+    set({
+      neutralX: 0.5,
+      neutralY: 0.5,
+      neutralPalmScale: 0.22,
+      isNeutralCalibrated: false,
+    }),
 
   resetCalibrationSteps: () =>
     set({
@@ -135,6 +181,10 @@ export const useControlStore = create((set) => ({
         pinchTested: false,
       },
       calibrationVerified: false,
+      neutralX: 0.5,
+      neutralY: 0.5,
+      neutralPalmScale: 0.22,
+      isNeutralCalibrated: false,
     }),
 
   setCalibrationVerified: (verified) => set({ calibrationVerified: verified }),
@@ -145,11 +195,18 @@ export const useControlStore = create((set) => ({
   resetTracking: () => {
     liveControlBuffer.x = 0;
     liveControlBuffer.y = 0;
+    liveControlBuffer.cursorX = 0.5;
+    liveControlBuffer.cursorY = 0.5;
+    liveControlBuffer.thumbX = 0.5;
+    liveControlBuffer.thumbY = 0.5;
+    liveControlBuffer.rawAnchorX = 0.5;
+    liveControlBuffer.rawAnchorY = 0.5;
     liveControlBuffer.turretInput = 0;
     liveControlBuffer.boomInput = 0;
     liveControlBuffer.dipperInput = 0;
     liveControlBuffer.bucketClosed = false;
     liveControlBuffer.isOpenPalm = false;
+    liveControlBuffer.isFist = false;
     liveControlBuffer.isTracking = false;
     liveControlBuffer.confidence = 0;
     liveControlBuffer.gesture = GESTURE_TYPES.NONE;
@@ -157,6 +214,7 @@ export const useControlStore = create((set) => ({
     liveControlBuffer.landmarks = null;
     liveControlBuffer.detectedHands = 0;
     liveControlBuffer.landmarkCount = 0;
+    liveControlBuffer.fps = 0;
     set({
       isTracking: false,
       hadTrackingOnce: false,
@@ -164,8 +222,10 @@ export const useControlStore = create((set) => ({
       gesture: GESTURE_TYPES.NONE,
       isPinching: false,
       isOpenPalm: false,
+      isFist: false,
       confidence: 0,
       normalizedPos: { x: 0, y: 0 },
+      cursorPos: { x: 0.5, y: 0.5 },
       palmScale: 0,
     });
   },

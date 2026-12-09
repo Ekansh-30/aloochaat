@@ -21,6 +21,7 @@ export function CameraPreview({ compact = false }) {
     isPinching,
     isOpenPalm,
     confidence,
+    detectionFps,
     modelLoaded,
     modelError,
   } = useHandTracking();
@@ -33,12 +34,22 @@ export function CameraPreview({ compact = false }) {
     if (modelError) return `AI ERR: ${modelError}`;
     if (!modelLoaded) return 'LOADING MEDIAPIPE...';
     if (!isTracking) {
-      return hadTrackingOnce ? 'UNSTABLE — SHOW HAND' : 'SHOW HAND TO CAM';
+      return hadTrackingOnce ? 'TRACKING LOST — SHOW HAND' : 'SHOW HAND TO CAM';
     }
     if (handTooFar) return 'MOVE HAND CLOSER';
-    if (isPinching) return compact ? 'PINCH (CLOSED)' : `PINCH CLOSED • ${Math.round(confidence * 100)}%`;
-    if (isOpenPalm) return compact ? 'PALM HOLD' : `OPEN PALM HOLD • ${Math.round(confidence * 100)}%`;
-    return compact ? 'TRACKING OK' : `TRACKING LOCKED • ${Math.round(confidence * 100)}%`;
+    if (isPinching) {
+      return compact
+        ? `PINCH ACTIVE • ${detectionFps} FPS`
+        : `PINCH ACTIVE • ${Math.round(confidence * 100)}% • ${detectionFps} FPS`;
+    }
+    if (isOpenPalm) {
+      return compact
+        ? `PALM HOLD • ${detectionFps} FPS`
+        : `OPEN PALM HOLD • ${Math.round(confidence * 100)}%`;
+    }
+    return compact
+      ? `HAND DETECTED • ${detectionFps} FPS`
+      : `HAND DETECTED • ${Math.round(confidence * 100)}% • ${detectionFps} FPS`;
   };
 
   return (
@@ -71,9 +82,11 @@ export function CameraPreview({ compact = false }) {
             {!cameraActive
               ? 'CAM OFF'
               : trackingHealthy
-              ? 'TRACKING OK'
+              ? 'HAND DETECTED'
               : handTooFar
               ? 'TOO FAR'
+              : hadTrackingOnce
+              ? 'TRACKING LOST'
               : 'SEARCHING'}
           </span>
         </div>

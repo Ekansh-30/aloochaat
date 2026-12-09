@@ -1,3 +1,4 @@
+import { GAME_STATES } from '../game/gameplay/GameConstants';
 import { liveControlBuffer, useControlStore } from '../store/controlStore';
 import { useGameStore } from '../store/gameStore';
 import { handLandmarkerManager } from './HandLandmarker';
@@ -32,7 +33,7 @@ function classifyCameraError(err) {
 
 function waitForVideoReady(video, timeoutMs = 6000) {
   return new Promise((resolve, reject) => {
-    if (video.readyState >= 1 && video.videoWidth > 0 && video.videoHeight > 0) {
+    if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
       resolve();
       return;
     }
@@ -41,12 +42,13 @@ function waitForVideoReady(video, timeoutMs = 6000) {
     const cleanup = () => {
       video.removeEventListener('loadedmetadata', onReady);
       video.removeEventListener('loadeddata', onReady);
+      video.removeEventListener('canplay', onReady);
       clearTimeout(timer);
     };
 
     const onReady = () => {
       if (settled) return;
-      if (video.videoWidth > 0 && video.videoHeight > 0) {
+      if (video.readyState >= 1 && video.videoWidth > 0 && video.videoHeight > 0) {
         settled = true;
         cleanup();
         resolve();
@@ -68,6 +70,7 @@ function waitForVideoReady(video, timeoutMs = 6000) {
 
     video.addEventListener('loadedmetadata', onReady);
     video.addEventListener('loadeddata', onReady);
+    video.addEventListener('canplay', onReady);
   });
 }
 
@@ -78,6 +81,8 @@ class HandTrackingService {
     this.stream = null;
     this.rafId = null;
     this.lastTimestampMs = 0;
+    this.lastDetectAtMs = 0;
+    this.adaptiveIntervalMs = 32;
     this.lastUiSync = 0;
     this.lastLogTime = 0;
     this.lastSkipLogTime = 0;
@@ -88,10 +93,11 @@ class HandTrackingService {
     this.isRunning = false;
     this.isStarting = false;
     this.isDetecting = false;
-    this.enhanceCanvas = null;
-    this.enhanceCtx = null;
     this.prevTracked = false;
     this.prevPinching = false;
+    this.lostSinceMs = 0;
+    this.steadyFrames = 0;
+    this.prevRawAnchor = null;
 
     if (typeof window !== 'undefined') {
       window.addEventListener('beforeunload', () => this.stopCamera());
@@ -100,17 +106,16 @@ class HandTrackingService {
 
   attachElements(videoElement, canvasElement = null) {
     if (!videoElement) return;
-    console.info('[JCB:Cam] attachElements', {
-      hasVideo: Boolean(videoElement),
-      hasCanvas: Boolean(canvasElement),
-      hasStream: Boolean(this.stream),
-    });
     this.videoElement = videoElement;
     this.canvasElement = canvasElement;
     this.videoElement.muted = true;
     this.videoElement.playsInline = true;
-    if (this.stream && this.videoElement.srcObject !== this.stream) {
-      this.videoElement.srcObject = this.stream;
+    this.videoElement.autoplay = true;
+
+    if (this.stream) {
+      if (this.videoElement.srcObject !== this.stream) {
+        this.videoElement.srcObject = this.stream;
+      }
       this.videoElement.play().catch((e) => {
         console.warn('[JCB:Cam] attachElements video.play() warning:', e?.message || e);
       });
@@ -119,7 +124,6 @@ class HandTrackingService {
 
   detachElements(videoElement) {
     if (videoElement && this.videoElement === videoElement) {
-      console.info('[JCB:Cam] detachElements for unmounted video');
       this.videoElement = null;
       this.canvasElement = null;
     }
@@ -178,7 +182,6 @@ class HandTrackingService {
     controlStore.setModelStatus({ modelError: null });
 
     const permBefore = await this.queryPermissionState();
-    console.info('[JCB:Cam] Initial permission state:', permBefore);
     controlStore.updateDiagnostics({
       cameraSupport:
         navigator.mediaDevices && navigator.mediaDevices.getUserMedia
@@ -210,11 +213,14 @@ class HandTrackingService {
       const stream = await this.acquireStream();
       this.stream = stream;
       const track = stream.getVideoTracks()[0];
-      console.info('[JCB:Cam] Stream acquired:', {
-        label: track?.label,
-        settings: track?.getSettings?.(),
-        readyState: track?.readyState,
-      });
+      if (track) {
+        track.onended = () => {
+          console.warn('[JCB:Cam] Video track ended externally');
+          if (this.stream === stream) {
+            this.stopCamera();
+          }
+        };
+      }
 
       controlStore.updateDiagnostics({
         permission: 'granted',
@@ -224,6 +230,7 @@ class HandTrackingService {
       if (this.videoElement) {
         this.videoElement.muted = true;
         this.videoElement.playsInline = true;
+        this.videoElement.autoplay = true;
         this.videoElement.srcObject = stream;
         try {
           await this.videoElement.play();
@@ -239,7 +246,6 @@ class HandTrackingService {
         console.info('[JCB:Cam] Video ready:', {
           resolution: res,
           readyState: this.videoElement.readyState,
-          paused: this.videoElement.paused,
         });
 
         if (this.canvasElement) {
@@ -250,8 +256,6 @@ class HandTrackingService {
           videoReady: true,
           videoResolution: res,
         });
-      } else {
-        console.warn('[JCB:Cam] No videoElement attached when startCamera completed stream setup!');
       }
 
       controlStore.setCameraStatus({
@@ -264,14 +268,14 @@ class HandTrackingService {
       controlStore.updateDiagnostics({ mediaPipeStatus: 'Loading' });
       try {
         const { delegate, modelUrl } = await handLandmarkerManager.initialize();
-        console.info('[JCB:Cam] MediaPipe initialized:', { delegate, modelUrl });
+        console.info('[JCB:MediaPipe] Ready:', { delegate, modelUrl });
         controlStore.setModelStatus({ modelLoaded: true, modelError: null });
         controlStore.updateDiagnostics({
           mediaPipeStatus: 'Initialized',
           mediaPipeDelegate: delegate,
         });
       } catch (modelErr) {
-        console.error('[JCB:Cam] MediaPipe init failed:', modelErr);
+        console.error('[JCB:MediaPipe] Init failed:', modelErr);
         const msg = modelErr?.message || 'MediaPipe initialization failed.';
         controlStore.setModelStatus({
           modelLoaded: false,
@@ -281,6 +285,7 @@ class HandTrackingService {
           mediaPipeStatus: 'Failed',
           lastError: msg,
         });
+        this.stopCamera();
         return false;
       }
 
@@ -313,12 +318,11 @@ class HandTrackingService {
   }
 
   startLoop() {
-    if (this.isRunning) {
-      console.info('[JCB:Loop] startLoop ignored: already running');
-      return;
-    }
+    if (this.isRunning) return;
     this.isRunning = true;
     this.lastTimestampMs = 0;
+    this.lastDetectAtMs = 0;
+    this.adaptiveIntervalMs = 32;
     this.lastLogTime = 0;
     this.lastSkipLogTime = 0;
     this.fpsWindowStart = performance.now();
@@ -326,8 +330,11 @@ class HandTrackingService {
     this.currentFps = 0;
     this.prevTracked = false;
     this.prevPinching = false;
+    this.lostSinceMs = 0;
+    this.steadyFrames = 0;
+    this.prevRawAnchor = null;
 
-    console.info('[JCB:Loop] Starting detection requestAnimationFrame loop');
+    console.info('[JCB:Loop] Starting real-time MediaPipe detection loop');
 
     const tick = () => {
       if (!this.isRunning) return;
@@ -344,25 +351,23 @@ class HandTrackingService {
         video.videoWidth === 0 ||
         video.videoHeight === 0
       ) {
-        if (perfNow - this.lastSkipLogTime > 2000) {
+        if (video && video.srcObject === this.stream && video.paused) {
+          video.play().catch(() => {});
+        }
+        if (perfNow - this.lastSkipLogTime > 3000) {
           this.lastSkipLogTime = perfNow;
-          console.warn('[JCB:Loop] Waiting for video readiness:', {
-            hasVideo: Boolean(video),
-            readyState: video?.readyState,
-            paused: video?.paused,
-            width: video?.videoWidth,
-            height: video?.videoHeight,
-          });
+          console.info('[JCB:Loop] Waiting for video element readiness...');
         }
         return;
       }
 
-      // Cap inference to ~30 FPS without relying on video.currentTime
-      if (perfNow - this.lastTimestampMs < 32) {
+      // Adaptive throttling: keeps detection up to ~30fps, reduces frequency if inference is heavy
+      if (perfNow - this.lastDetectAtMs < this.adaptiveIntervalMs) {
         return;
       }
+      this.lastDetectAtMs = perfNow;
 
-      // Sync canvas dimensions to actual video resolution if needed
+      // Sync canvas dimensions to actual video resolution
       if (
         this.canvasElement &&
         (this.canvasElement.width !== video.videoWidth ||
@@ -372,43 +377,26 @@ class HandTrackingService {
         this.canvasElement.height = video.videoHeight;
       }
 
-      // MediaPipe VIDEO mode requires strictly monotonically increasing integer timestamps
-      let nowMs = Math.max(this.lastTimestampMs + 1, perfNow);
+      // Strictly monotonically increasing integer timestamp required by MediaPipe VIDEO mode
+      const nowMs = Math.max(this.lastTimestampMs + 1, perfNow);
       this.lastTimestampMs = nowMs;
 
-      const { sensitivity, deadZone, neutralPalmScale } = useControlStore.getState();
-      this.processor.setConfig({ sensitivity, deadZone, neutralPalmScale });
+      const storeState = useControlStore.getState();
+      this.processor.setConfig({
+        sensitivity: storeState.sensitivity,
+        deadZone: storeState.deadZone,
+        neutralX: storeState.neutralX,
+        neutralY: storeState.neutralY,
+        neutralPalmScale: storeState.neutralPalmScale,
+        videoWidth: video.videoWidth,
+        videoHeight: video.videoHeight,
+      });
 
       this.isDetecting = true;
+      const detectStart = performance.now();
       let result = null;
-      let usedEnhanced = false;
       try {
         result = handLandmarkerManager.detectForVideo(video, nowMs);
-
-        // Adaptive backlit/low-light fallback at exact native video dimensions
-        // so MediaPipe VIDEO mode never sees mid-stream resolution changes.
-        if (!result || !result.landmarks || result.landmarks.length === 0) {
-          if (!this.enhanceCanvas) {
-            this.enhanceCanvas = document.createElement('canvas');
-            this.enhanceCtx = this.enhanceCanvas.getContext('2d', { willReadFrequently: false });
-          }
-          if (this.enhanceCtx) {
-            const w = video.videoWidth;
-            const h = video.videoHeight;
-            if (this.enhanceCanvas.width !== w || this.enhanceCanvas.height !== h) {
-              this.enhanceCanvas.width = w;
-              this.enhanceCanvas.height = h;
-            }
-            this.enhanceCtx.filter = 'brightness(1.55) contrast(1.3)';
-            this.enhanceCtx.drawImage(video, 0, 0, w, h);
-            nowMs = this.lastTimestampMs + 1;
-            this.lastTimestampMs = nowMs;
-            result = handLandmarkerManager.detectForVideo(this.enhanceCanvas, nowMs);
-            if (result?.landmarks?.length > 0) {
-              usedEnhanced = true;
-            }
-          }
-        }
       } catch (err) {
         console.error('[JCB:Detect] Frame detection error:', err);
         useControlStore.getState().updateDiagnostics({
@@ -417,7 +405,15 @@ class HandTrackingService {
         this.isDetecting = false;
         return;
       }
+      const detectDuration = performance.now() - detectStart;
       this.isDetecting = false;
+
+      // Adaptively throttle if CPU inference runs slow so UI & 3D scene stay responsive
+      if (detectDuration > 28) {
+        this.adaptiveIntervalMs = Math.min(85, Math.round(detectDuration * 1.45));
+      } else {
+        this.adaptiveIntervalMs = 32;
+      }
 
       // Compute detection FPS
       this.fpsFrameCount += 1;
@@ -428,16 +424,23 @@ class HandTrackingService {
         this.fpsWindowStart = nowMs;
       }
 
-      const control = this.processor.process(result);
+      const control = this.processor.process(result, nowMs);
 
-      // Update high-frequency mutable buffer for 3D loop & HandTrackingOverlay
+      // Update high-frequency mutable buffer for 3D loop, VirtualHandOverlay & HandTrackingOverlay
       liveControlBuffer.x = control.x;
       liveControlBuffer.y = control.y;
+      liveControlBuffer.cursorX = control.cursorX;
+      liveControlBuffer.cursorY = control.cursorY;
+      liveControlBuffer.thumbX = control.thumbX;
+      liveControlBuffer.thumbY = control.thumbY;
+      liveControlBuffer.rawAnchorX = control.rawAnchorX;
+      liveControlBuffer.rawAnchorY = control.rawAnchorY;
       liveControlBuffer.turretInput = control.turretInput;
       liveControlBuffer.boomInput = control.boomInput;
       liveControlBuffer.dipperInput = control.dipperInput;
       liveControlBuffer.bucketClosed = control.bucketClosed;
       liveControlBuffer.isOpenPalm = control.isOpenPalm;
+      liveControlBuffer.isFist = control.isFist;
       liveControlBuffer.isTracking = control.isTracking;
       liveControlBuffer.confidence = control.confidence;
       liveControlBuffer.gesture = control.gesture;
@@ -446,40 +449,76 @@ class HandTrackingService {
       liveControlBuffer.landmarks = control.landmarks;
       liveControlBuffer.detectedHands = control.detectedHands;
       liveControlBuffer.landmarkCount = control.landmarkCount;
+      liveControlBuffer.fps = this.currentFps;
       liveControlBuffer.timestamp = nowMs;
 
-      // Discrete event logs for Chrome Console visibility
+      // Auto-calibrate neutral resting position once when user holds hand steady initially
+      if (control.isTracking && !storeState.isNeutralCalibrated) {
+        if (this.prevRawAnchor) {
+          const shift = Math.hypot(
+            control.rawAnchorX - this.prevRawAnchor.x,
+            control.rawAnchorY - this.prevRawAnchor.y
+          );
+          if (shift < 0.028) {
+            this.steadyFrames += 1;
+            if (this.steadyFrames >= 10) {
+              useControlStore.getState().captureNeutralPose();
+              this.steadyFrames = 0;
+              console.info('[JCB:Calibrate] Neutral hand pose auto-calibrated');
+            }
+          } else {
+            this.steadyFrames = 0;
+          }
+        }
+        this.prevRawAnchor = { x: control.rawAnchorX, y: control.rawAnchorY };
+      } else if (!control.isTracking) {
+        this.steadyFrames = 0;
+        this.prevRawAnchor = null;
+      }
+
+      // Discrete event logs
       if (control.isTracking !== this.prevTracked) {
         this.prevTracked = control.isTracking;
         console.info(
           control.isTracking
-            ? `[JCB:Detect] HAND ENTERED (landmarks=${control.landmarkCount}, conf=${control.confidence}, enhanced=${usedEnhanced})`
-            : '[JCB:Detect] HAND LOST'
+            ? `[JCB:Detect] HAND DETECTED (landmarks=${control.landmarkCount}, conf=${control.confidence})`
+            : '[JCB:Detect] TRACKING LOST'
         );
       }
       if (control.isTracking && control.bucketClosed !== this.prevPinching) {
         this.prevPinching = control.bucketClosed;
         console.info(
           control.bucketClosed
-            ? `[JCB:Gesture] PINCH DETECTED (ratio=${control.pinchDistance.toFixed(2)})`
+            ? `[JCB:Gesture] PINCH ACTIVE (ratio=${control.pinchDistance.toFixed(2)})`
             : `[JCB:Gesture] PINCH RELEASED (ratio=${control.pinchDistance.toFixed(2)})`
         );
       }
 
-      // 1-second heartbeat log in Chrome Console
-      if (nowMs - this.lastLogTime >= 1000) {
+      // 2-second heartbeat log
+      if (nowMs - this.lastLogTime >= 2000) {
         this.lastLogTime = nowMs;
         console.info(
-          `[JCB:Heartbeat] fps=${this.currentFps} | res=${video.videoWidth}x${video.videoHeight} | hands=${control.detectedHands} | landmarks=${control.landmarkCount} | xy=(${control.x.toFixed(2)}, ${control.y.toFixed(2)}) | gesture=${control.gesture} | enhanced=${usedEnhanced}`
+          `[JCB:Heartbeat] fps=${this.currentFps} | res=${video.videoWidth}x${video.videoHeight} | tracking=${control.isTracking} | xy=(${control.x.toFixed(2)}, ${control.y.toFixed(2)}) | cursor=(${control.cursorX.toFixed(2)}, ${control.cursorY.toFixed(2)}) | gesture=${control.gesture}`
         );
       }
 
+      // Tracking-lost safety & seamless auto-recovery
+      const gameStore = useGameStore.getState();
       if (!control.isTracking) {
-        useGameStore.getState().handleTrackingLost();
+        if (this.lostSinceMs === 0) {
+          this.lostSinceMs = nowMs;
+        } else if (nowMs - this.lostSinceMs >= 280) {
+          gameStore.handleTrackingLost();
+        }
+      } else {
+        this.lostSinceMs = 0;
+        if (gameStore.gameState === GAME_STATES.TRACKING_LOST) {
+          gameStore.resumeGame();
+        }
       }
 
-      // Throttle React UI store updates to ~12 Hz to prevent re-render overhead
-      if (nowMs - this.lastUiSync > 80) {
+      // Throttle React UI store updates to ~14 Hz to prevent re-render overhead
+      if (nowMs - this.lastUiSync > 70) {
         this.lastUiSync = nowMs;
         const store = useControlStore.getState();
         store.updateTrackingSnapshot(control);
@@ -500,13 +539,20 @@ class HandTrackingService {
     console.info('[JCB:Cam] stopCamera called — cleaning up stream & loop');
     this.isRunning = false;
     this.isDetecting = false;
+    this.lostSinceMs = 0;
+    this.steadyFrames = 0;
+    this.prevRawAnchor = null;
+
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
 
     if (this.stream) {
-      this.stream.getTracks().forEach((track) => track.stop());
+      this.stream.getTracks().forEach((track) => {
+        track.onended = null;
+        track.stop();
+      });
       this.stream = null;
     }
 

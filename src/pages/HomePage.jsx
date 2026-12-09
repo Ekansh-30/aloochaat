@@ -80,51 +80,58 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* Upper-Middle Logo + Vertically Stacked 4 Arcade Menu Buttons */}
+        {/* Upper-Middle Logo + Vertically Stacked 4 Bold Arcade Menu Buttons */}
         <div className="relative z-20 flex flex-col items-center justify-center text-center my-auto w-full">
-          <PixelJcbLogo tvResponsive />
+          <div className="flex items-center justify-center gap-2.5 sm:gap-4">
+            <img
+              src="/diggy-logo.jpg"
+              alt="Diggy Excavator Mascot"
+              className="w-[clamp(44px,6.4vw,86px)] h-[clamp(44px,6.4vw,86px)] object-cover rounded-lg border-[3px] border-[#241A16] shadow-[3px_4px_0_#241A16] shrink-0"
+            />
+            <PixelJcbLogo tvResponsive />
+          </div>
 
-          <div className="pointer-events-auto mt-1 sm:mt-3.5 w-[64%] max-w-[258px] min-w-[164px] flex flex-col gap-1 sm:gap-2">
+          <div className="pointer-events-auto mt-2 sm:mt-4 w-[clamp(180px,22vw,320px)] flex flex-col gap-1.5 sm:gap-2.5">
             <PixelButton
               variant="yellow"
               onClick={() => setGameState(GAME_STATES.MISSION_SELECT)}
-              className="w-full py-1 sm:py-2.5 text-[10px] sm:text-sm animate-play-cta"
+              className="w-full py-1.5 sm:py-3 text-[clamp(11px,1.25vw,18px)] animate-play-cta"
             >
-              <Play className="w-3 h-3 sm:w-5 sm:h-5 fill-current" />
+              <Play className="w-3.5 h-3.5 sm:w-5 sm:h-5 fill-current" />
               <span>PLAY GAME</span>
             </PixelButton>
 
             <PixelButton
               variant="brown"
               onClick={() => setGameState(GAME_STATES.HOW_TO_PLAY)}
-              className="w-full py-0.5 sm:py-2 text-[9px] sm:text-xs"
+              className="w-full py-1 sm:py-2.5 text-[clamp(9.5px,0.95vw,14px)]"
             >
-              <Gamepad2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#FFF0C5]" />
+              <Gamepad2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FFF3D4]" />
               <span>HOW TO PLAY</span>
             </PixelButton>
 
             <PixelButton
               variant="brown"
               onClick={() => setGameState(GAME_STATES.CALIBRATION)}
-              className="w-full py-0.5 sm:py-2 text-[9px] sm:text-xs"
+              className="w-full py-1 sm:py-2.5 text-[clamp(9.5px,0.95vw,14px)]"
             >
-              <Camera className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#FFF0C5]" />
+              <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FFF3D4]" />
               <span>CALIBRATE CAMERA</span>
             </PixelButton>
 
             <PixelButton
               variant="brown"
               onClick={() => setGameState(GAME_STATES.PRIVACY)}
-              className="w-full py-0.5 sm:py-2 text-[9px] sm:text-xs"
+              className="w-full py-1 sm:py-2.5 text-[clamp(9.5px,0.95vw,14px)]"
             >
-              <Info className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#FFF0C5]" />
+              <Info className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FFF3D4]" />
               <span>PRIVACY & INFO</span>
             </PixelButton>
           </div>
         </div>
 
         {/* Bottom Spacer so Left Excavator & Right Dumper + Barriers Stay Uncovered */}
-        <div className="h-0.5 sm:h-3" />
+        <div className="h-2 sm:h-6" />
       </div>
     </div>
   );

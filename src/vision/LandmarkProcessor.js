@@ -52,14 +52,29 @@ function computeConvexHull(points) {
 export class LandmarkProcessor {
   constructor() {
     this.mapper = new CoordinateMapper();
-    this.smoother = new MovementSmoother(0.22, 0.58);
+    this.smoother = new MovementSmoother(0.24, 0.64);
     this.gestureDetector = new GestureDetector();
     this.neutralPalmScale = 0.22;
     this.smoothedDepth = 0;
   }
 
-  setConfig({ deadZone, sensitivity, neutralPalmScale }) {
-    this.mapper.setConfig({ deadZone, sensitivity });
+  setConfig({
+    deadZone,
+    sensitivity,
+    neutralX,
+    neutralY,
+    neutralPalmScale,
+    videoWidth,
+    videoHeight,
+  }) {
+    this.mapper.setConfig({
+      deadZone,
+      sensitivity,
+      neutralX,
+      neutralY,
+      videoWidth,
+      videoHeight,
+    });
     if (typeof neutralPalmScale === 'number' && neutralPalmScale > 0.08) {
       this.neutralPalmScale = neutralPalmScale;
     }
@@ -72,20 +87,28 @@ export class LandmarkProcessor {
   }
 
   /**
-   * Processes MediaPipe HandLandmarkerResult into clean excavator control axes.
+   * Processes MediaPipe HandLandmarkerResult into clean excavator control axes
+   * and screen cursor coordinates tracked from the index fingertip (landmark 8).
    */
-  process(result) {
-    if (!result || !result.landmarks || result.landmarks.length === 0) {
+  process(result, nowMs = null) {
+    if (!result || !result.landmarks || result.landmarks.length === 0 || result.landmarks[0].length < 21) {
       this.reset();
       return {
         isTracking: false,
         x: 0,
         y: 0,
+        cursorX: 0.5,
+        cursorY: 0.5,
+        thumbX: 0.5,
+        thumbY: 0.5,
+        rawAnchorX: 0.5,
+        rawAnchorY: 0.5,
         turretInput: 0,
         boomInput: 0,
         dipperInput: 0,
         bucketClosed: false,
         isOpenPalm: false,
+        isFist: false,
         confidence: 0,
         gesture: GESTURE_TYPES.NONE,
         pinchDistance: 1,
@@ -100,10 +123,13 @@ export class LandmarkProcessor {
     const handednessScore = result.handednesses?.[0]?.[0]?.score ?? 0.9;
 
     const wrist = landmarks[LANDMARK.WRIST];
-    const middleMcp = landmarks[LANDMARK.MIDDLE_MCP];
+    const thumbTip = landmarks[LANDMARK.THUMB_TIP];
     const indexMcp = landmarks[LANDMARK.INDEX_MCP];
+    const indexTip = landmarks[LANDMARK.INDEX_TIP];
+    const middleMcp = landmarks[LANDMARK.MIDDLE_MCP];
     const pinkyMcp = landmarks[LANDMARK.PINKY_MCP];
 
+    // Stable palm anchor for excavator steering (prevents pointer kick during pinch)
     const anchorX = (wrist.x + middleMcp.x) * 0.5;
     const anchorY = (wrist.y + middleMcp.y) * 0.5;
     const palmScale = Math.max(
@@ -112,31 +138,56 @@ export class LandmarkProcessor {
     );
 
     const rawPinchRatio = this.gestureDetector.computePinchRatio(landmarks);
-    const mapped = this.mapper.map(anchorX, anchorY);
-    const smoothed = this.smoother.update(mapped.x, mapped.y, rawPinchRatio);
-    const gestureState = this.gestureDetector.detect(landmarks, smoothed.pinchRatio, palmScale);
+    const mappedControl = this.mapper.map(anchorX, anchorY);
+    const cursorMapped = this.mapper.mapToScreenCursor(indexTip.x, indexTip.y);
+    const thumbMapped = this.mapper.mapToScreenCursor(thumbTip.x, thumbTip.y);
 
-    // Depth push/pull controls dipper reach (with generous dead zone to prevent unintentional drift)
+    const smoothed = this.smoother.update(
+      mappedControl.x,
+      mappedControl.y,
+      rawPinchRatio,
+      cursorMapped.x,
+      cursorMapped.y,
+      thumbMapped.x,
+      thumbMapped.y
+    );
+
+    const gestureState = this.gestureDetector.detect(
+      landmarks,
+      smoothed.pinchRatio,
+      palmScale,
+      nowMs
+    );
+
+    // Depth push/pull controls dipper reach (with clean dead zone & smoothing)
     const relDepth = (palmScale - this.neutralPalmScale) / Math.max(this.neutralPalmScale, 0.1);
     const rawDipper =
-      Math.abs(relDepth) > 0.22
-        ? clamp(Math.sign(relDepth) * ((Math.abs(relDepth) - 0.22) / 0.45), -1, 1)
+      Math.abs(relDepth) > 0.2
+        ? clamp(Math.sign(relDepth) * ((Math.abs(relDepth) - 0.2) / 0.42), -1, 1)
         : 0;
-    this.smoothedDepth = this.smoothedDepth * 0.8 + rawDipper * 0.2;
+    this.smoothedDepth = this.smoothedDepth * 0.78 + rawDipper * 0.22;
 
-    const turretInput = gestureState.isOpenPalm ? 0 : smoothed.x;
-    const boomInput = gestureState.isOpenPalm ? 0 : smoothed.y;
-    const dipperInput = gestureState.isOpenPalm ? 0 : this.smoothedDepth;
+    const isHeldNeutral = gestureState.isOpenPalm;
+    const turretInput = isHeldNeutral ? 0 : smoothed.x;
+    const boomInput = isHeldNeutral ? 0 : smoothed.y;
+    const dipperInput = isHeldNeutral ? 0 : this.smoothedDepth;
 
     return {
       isTracking: true,
       x: smoothed.x,
       y: smoothed.y,
+      cursorX: smoothed.cursorX,
+      cursorY: smoothed.cursorY,
+      thumbX: smoothed.thumbX,
+      thumbY: smoothed.thumbY,
+      rawAnchorX: mappedControl.mirroredX,
+      rawAnchorY: mappedControl.mirroredY,
       turretInput,
       boomInput,
       dipperInput,
       bucketClosed: gestureState.isPinching,
       isOpenPalm: gestureState.isOpenPalm,
+      isFist: gestureState.isFist,
       confidence: Number(handednessScore.toFixed(2)),
       gesture: gestureState.gesture,
       pinchDistance: smoothed.pinchRatio,
@@ -244,16 +295,31 @@ export function drawHandLandmarks(ctx, landmarks, width, height, { isPinching, i
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i];
     const isWrist = i === LANDMARK.WRIST;
-    const isPinchTip = i === LANDMARK.THUMB_TIP || i === LANDMARK.INDEX_TIP;
+    const isIndexTip = i === LANDMARK.INDEX_TIP;
+    const isPinchTip = i === LANDMARK.THUMB_TIP || isIndexTip;
     const isTip = FINGERTIP_INDICES.has(i);
 
-    const radius = isPinchTip ? (isPinching ? 8 : 6.5) : isWrist ? 6.5 : isTip ? 5 : 3.5;
+    const radius = isIndexTip
+      ? isPinching
+        ? 8.5
+        : 7
+      : isPinchTip
+      ? isPinching
+        ? 7.5
+        : 6
+      : isWrist
+      ? 6.5
+      : isTip
+      ? 5
+      : 3.5;
 
     ctx.beginPath();
     ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
     ctx.fillStyle = isPinchTip
       ? isPinching
         ? '#22c55e'
+        : isIndexTip
+        ? '#38bdf8'
         : '#ffffff'
       : isWrist
       ? '#38bdf8'
@@ -270,6 +336,8 @@ export function drawHandLandmarks(ctx, landmarks, width, height, { isPinching, i
       ctx.strokeStyle = isPinchTip
         ? isPinching
           ? '#22c55e'
+          : isIndexTip
+          ? '#38bdf8'
           : 'rgba(255,255,255,0.65)'
         : 'rgba(56,189,248,0.7)';
       ctx.lineWidth = 1.5;

@@ -118,19 +118,12 @@ export function VoxelTrophyShelfProps() {
 export function FramedExcavatorArt() {
   return (
     <div className="p-1.5 bg-[#754326] border-[3px] border-[#241A16] shadow-[3px_4px_0_#241A16] w-24">
-      <div className="bg-[#FFF0C5] border-2 border-[#50301F] p-1.5 flex items-center justify-center">
-        <svg viewBox="0 0 32 24" className="w-16 h-12" shapeRendering="crispEdges" aria-hidden="true">
-          <rect x="3" y="18" width="13" height="4" fill="#241A16" />
-          <rect x="5" y="19" width="2" height="2" fill="#FFC928" />
-          <rect x="12" y="19" width="2" height="2" fill="#FFC928" />
-          <rect x="3" y="13" width="12" height="5" fill="#FFC928" />
-          <rect x="6" y="7" width="7" height="6" fill="#50301F" />
-          <rect x="7" y="8" width="5" height="4" fill="#39A9F5" />
-          <rect x="14" y="10" width="4" height="3" fill="#FF8A00" />
-          <rect x="17" y="6" width="5" height="4" fill="#FFC928" />
-          <rect x="22" y="5" width="4" height="7" fill="#FF8A00" />
-          <rect x="22" y="12" width="6" height="5" fill="#50301F" />
-        </svg>
+      <div className="bg-[#FFF0C5] border-2 border-[#50301F] p-1 flex items-center justify-center">
+        <img
+          src="/diggy-logo.jpg"
+          alt="Diggy Poster"
+          className="w-16 h-16 object-cover border border-[#241A16]"
+        />
       </div>
     </div>
   );

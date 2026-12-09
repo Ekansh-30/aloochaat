@@ -84,74 +84,84 @@ export function PixelDumperSvg({ className = 'w-16 h-12' }) {
 export function PixelJcbLogo({ compact = false, tvResponsive = false }) {
   return (
     <div className="relative inline-flex flex-col items-center select-none">
-      {/* Top row: Metallic Light-Grey/White "JCB" + Integrated Excavator Arm */}
+      {/* Top row: Metallic White "JCB" + Detailed Outlined Excavator Boom & Bucket */}
       <div className="relative flex items-end justify-center leading-none">
         <span
-          className={`font-pixel font-bold tracking-wider text-[#F1F5F9] ${
+          className={`font-pixel font-bold tracking-wider text-[#F8FAFC] ${
             compact
               ? 'text-2xl sm:text-3xl'
               : tvResponsive
-              ? 'text-[clamp(16px,2.9vw,42px)]'
-              : 'text-3xl sm:text-5xl md:text-[54px]'
+              ? 'text-[clamp(22px,3.6vw,54px)]'
+              : 'text-4xl sm:text-5xl md:text-[58px]'
           }`}
           style={{
             paintOrder: 'stroke fill',
-            WebkitTextStroke: compact ? '4px #241A16' : '6px #241A16',
-            textShadow: '0 4px 0 #94A3B8, 0 6px 0 #241A16',
+            WebkitTextStroke: compact ? '4px #1E1410' : '8px #1E1410',
+            textShadow: compact
+              ? '0 3px 0 #94A3B8, 0 5px 0 #1E1410'
+              : '0 4px 0 #94A3B8, 0 8px 0 #1E1410',
           }}
         >
           JCB
         </span>
 
-        {/* Pixel Excavator Boom & Bucket perched into the JCB logo */}
+        {/* Detailed Pixel Excavator Boom & Bucket arching over the right side of JCB */}
         <svg
-          viewBox="0 0 46 30"
+          viewBox="0 0 56 36"
           className={
             compact
-              ? 'w-11 h-8 -ml-2 -mb-1'
+              ? 'w-12 h-9 -ml-2 -mb-1'
               : tvResponsive
-              ? 'w-[clamp(36px,5.2vw,82px)] h-[clamp(24px,3.6vw,54px)] -ml-1.5 -mb-1 drop-shadow-[3px_3px_0_#241A16]'
-              : 'w-16 h-11 sm:w-22 sm:h-14 md:w-24 md:h-16 -ml-2 sm:-ml-3 -mb-1 sm:-mb-2 drop-shadow-[3px_3px_0_#241A16]'
+              ? 'w-[clamp(44px,6.4vw,100px)] h-[clamp(28px,4.2vw,66px)] -ml-2 -mb-1 drop-shadow-[3px_4px_0_#1E1410]'
+              : 'w-20 h-13 sm:w-24 sm:h-16 md:w-28 md:h-20 -ml-2 sm:-ml-3 -mb-1 sm:-mb-2 drop-shadow-[3px_4px_0_#1E1410]'
           }
           shapeRendering="crispEdges"
           aria-hidden="true"
         >
-          {/* Boom Base */}
-          <rect x="2" y="18" width="10" height="8" fill="#50301F" />
-          <rect x="4" y="14" width="9" height="8" fill="#FF8A00" />
-          {/* Rising Boom */}
-          <rect x="10" y="6" width="10" height="10" fill="#FFC928" />
-          <rect x="17" y="2" width="13" height="7" fill="#FFC928" />
-          <rect x="19" y="3" width="9" height="2" fill="#FFF0C5" />
-          {/* Hydraulic piston */}
-          <rect x="13" y="12" width="9" height="3" fill="#E2E8F0" />
+          {/* Dark Pixel Outline Base */}
+          <rect x="2" y="20" width="12" height="10" fill="#1E1410" />
+          <rect x="5" y="13" width="11" height="11" fill="#1E1410" />
+          <rect x="11" y="5" width="13" height="12" fill="#1E1410" />
+          <rect x="19" y="1" width="16" height="9" fill="#1E1410" />
+          <rect x="31" y="5" width="10" height="15" fill="#1E1410" />
+          <rect x="31" y="18" width="16" height="12" fill="#1E1410" />
+          {/* Boom Yellow & Orange Fill */}
+          <rect x="4" y="22" width="8" height="6" fill="#50301F" />
+          <rect x="7" y="15" width="8" height="7" fill="#FF8A00" />
+          <rect x="13" y="7" width="9" height="8" fill="#FFC928" />
+          <rect x="21" y="3" width="12" height="5" fill="#FFC928" />
+          <rect x="22" y="4" width="9" height="2" fill="#FFF3C4" />
+          {/* Hydraulic Piston */}
+          <rect x="15" y="13" width="10" height="3" fill="#E2E8F0" />
           {/* Dipper Arm */}
-          <rect x="27" y="6" width="7" height="12" fill="#FF8A00" />
-          <rect x="29" y="8" width="3" height="9" fill="#FFC928" />
-          {/* Bucket */}
-          <rect x="28" y="17" width="12" height="8" fill="#50301F" />
-          <rect x="26" y="19" width="4" height="4" fill="#FFC928" />
-          <rect x="30" y="24" width="11" height="3" fill="#241A16" />
-          {/* Soil bits */}
-          <rect x="34" y="15" width="4" height="3" fill="#754326" />
+          <rect x="33" y="7" width="6" height="11" fill="#FF8A00" />
+          <rect x="35" y="8" width="2" height="9" fill="#FFC928" />
+          {/* Bucket & Teeth */}
+          <rect x="33" y="20" width="12" height="7" fill="#4B3E39" />
+          <rect x="31" y="22" width="3" height="3" fill="#FFC928" />
+          <rect x="35" y="27" width="10" height="2" fill="#1E1410" />
+          {/* Soil & Floating Pixel Sparks */}
+          <rect x="40" y="17" width="5" height="3" fill="#8E5026" />
+          <rect x="48" y="12" width="3" height="3" fill="#FFC928" />
+          <rect x="5" y="6" width="3" height="3" fill="#FFC928" />
         </svg>
       </div>
 
-      {/* Bottom row: Giant Solid Extruded Construction Yellow/Orange DIGGER */}
+      {/* Bottom row: Giant Solid Extruded Construction Yellow/Amber DIGGER */}
       <div
-        className={`font-pixel font-bold tracking-wider leading-none mt-0.5 text-[#FFC928] ${
+        className={`font-pixel font-bold tracking-wider leading-none mt-0.5 text-[#FFD028] ${
           compact
             ? 'text-2xl sm:text-3xl'
             : tvResponsive
-            ? 'text-[clamp(17px,3.2vw,46px)]'
-            : 'text-3xl sm:text-5xl md:text-[56px]'
+            ? 'text-[clamp(22px,3.9vw,58px)]'
+            : 'text-4xl sm:text-5xl md:text-[62px]'
         }`}
         style={{
           paintOrder: 'stroke fill',
-          WebkitTextStroke: compact ? '4px #241A16' : '7px #241A16',
+          WebkitTextStroke: compact ? '4px #1E1410' : '8px #1E1410',
           textShadow: compact
-            ? '0 3px 0 #D96500, 0 5px 0 #241A16'
-            : '0 4px 0 #E07000, 0 7px 0 #241A16, 3px 7px 0 #241A16',
+            ? '0 3px 0 #C75E00, 0 5px 0 #1E1410'
+            : '0 4px 0 #E07000, 0 7px 0 #A84A00, 0 10px 0 #1E1410, 3px 10px 0 #1E1410',
         }}
       >
         DIGGER
@@ -159,11 +169,11 @@ export function PixelJcbLogo({ compact = false, tvResponsive = false }) {
 
       {!compact && (
         <div
-          className={`mt-1 sm:mt-2 px-2.5 sm:px-3 py-0.5 bg-[#3E2315]/95 border-2 border-[#241A16] shadow-[2px_3px_0_#241A16] font-arcade font-bold tracking-wider text-[#FFF0C5] uppercase ${
-            tvResponsive ? 'text-[clamp(6.5px,0.85vw,11px)]' : 'text-[10px] sm:text-xs'
+          className={`mt-1.5 sm:mt-2.5 px-3 sm:px-4 py-1 bg-[#3A2013]/95 border-[2.5px] border-[#1E1410] shadow-[3px_3px_0_#1E1410] font-arcade font-bold tracking-wider text-[#FFF3D4] ${
+            tvResponsive ? 'text-[clamp(7.5px,0.98vw,14px)]' : 'text-[10px] sm:text-xs'
           }`}
         >
-          HAND-CONTROLLED CONSTRUCTION SIMULATOR
+          Hand-Controlled Construction Simulator
         </div>
       )}
     </div>
@@ -172,21 +182,21 @@ export function PixelJcbLogo({ compact = false, tvResponsive = false }) {
 
 const BTN_VARIANTS = {
   yellow:
-    'bg-gradient-to-b from-[#FFE055] via-[#FFC928] to-[#FF9B00] text-[#241A16] hover:from-[#FFF088]',
+    'bg-gradient-to-b from-[#FFE659] via-[#FFC928] to-[#F59700] text-[#1E1410] hover:from-[#FFF08C]',
   brown:
-    'bg-gradient-to-b from-[#7F4A2B] to-[#50301F] text-[#FFF0C5] hover:from-[#945834]',
+    'bg-gradient-to-b from-[#73462B] via-[#5C3620] to-[#462817] text-[#FFF3D4] hover:from-[#865335]',
   dark:
-    'bg-gradient-to-b from-[#754326] to-[#50301F] text-[#FFF0C5] hover:from-[#8C5130]',
+    'bg-gradient-to-b from-[#73462B] to-[#4B2C1A] text-[#FFF3D4] hover:from-[#865335]',
   orange:
-    'bg-gradient-to-b from-[#FFA726] to-[#FF6D00] text-[#241A16] hover:from-[#FFB74D]',
+    'bg-gradient-to-b from-[#FFA726] to-[#FF6D00] text-[#1E1410] hover:from-[#FFB74D]',
   green:
-    'bg-gradient-to-b from-[#7CD957] to-[#4E9F33] text-[#241A16] hover:from-[#92E66E]',
+    'bg-gradient-to-b from-[#7CD957] to-[#4E9F33] text-[#1E1410] hover:from-[#92E66E]',
   red:
-    'bg-gradient-to-b from-[#FF5E5E] to-[#C62828] text-[#FFF0C5] hover:from-[#FF7A7A]',
+    'bg-gradient-to-b from-[#FF5E5E] to-[#C62828] text-[#FFF3D4] hover:from-[#FF7A7A]',
   sky:
-    'bg-gradient-to-b from-[#6CC4FF] to-[#268CE0] text-[#241A16] hover:from-[#8CD1FF]',
+    'bg-gradient-to-b from-[#6CC4FF] to-[#268CE0] text-[#1E1410] hover:from-[#8CD1FF]',
   cream:
-    'bg-gradient-to-b from-[#FFF7DF] to-[#F2D99B] text-[#241A16] hover:from-[#FFFFFF]',
+    'bg-gradient-to-b from-[#FFF7DF] to-[#F2D99B] text-[#1E1410] hover:from-[#FFFFFF]',
 };
 
 export function PixelButton({

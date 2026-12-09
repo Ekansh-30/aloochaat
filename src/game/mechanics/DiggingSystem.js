@@ -31,7 +31,7 @@ export class DiggingSystem {
       { x: pos.x, y: pos.z },
       { x: center[0], y: center[2] }
     );
-    return horizDist <= radius && pos.y <= maxHeight && pos.y >= -0.25;
+    return horizDist <= radius && pos.y <= maxHeight && pos.y >= -0.35;
   }
 
   /**
@@ -52,18 +52,18 @@ export class DiggingSystem {
     // Dump bed is centered at local z = +0.55, inner width ~1.6m, length ~2.1m
     const bedLz = lz - 0.55;
     const inUnloadZone =
-      Math.abs(lx) <= 1.08 &&
-      Math.abs(bedLz) <= 1.32 &&
-      pos.y >= 1.05 &&
-      pos.y <= 3.75;
+      Math.abs(lx) <= 1.2 &&
+      Math.abs(bedLz) <= 1.44 &&
+      pos.y >= 1.0 &&
+      pos.y <= 3.85;
 
     const isAccurate =
-      inUnloadZone && Math.abs(lx) <= 0.55 && Math.abs(bedLz) <= 0.72;
+      inUnloadZone && Math.abs(lx) <= 0.62 && Math.abs(bedLz) <= 0.78;
 
     return { inUnloadZone, isAccurate };
   }
 
-  update(bucketWorldPos, isBucketClosed, delta) {
+  update(bucketWorldPos, isBucketClosed, delta, allowActions = true) {
     this.digCooldown = Math.max(0, this.digCooldown - delta);
 
     const store = useGameStore.getState();
@@ -83,17 +83,19 @@ export class DiggingSystem {
       store.setZoneStatus(inDigZone, inUnloadZone, isAccurate);
     }
 
+    if (!allowActions) return;
+
     // 1. Digging: bucket enters soil area and performs pinch/scoop (bites up to 100%)
     const justClosed = isBucketClosed && !this.wasBucketClosed;
-    const nearSoil = soilVoxelSystem.hasActiveNear(bucketWorldPos, 1.08);
+    const nearSoil = soilVoxelSystem.hasActiveNear(bucketWorldPos, 1.15);
     if (
       store.bucketFill < 100 &&
       isBucketClosed &&
       (inDigZone || nearSoil) &&
-      bucketWorldPos.y <= 1.55 &&
+      bucketWorldPos.y <= 1.6 &&
       (justClosed || this.digCooldown <= 0)
     ) {
-      const removed = soilVoxelSystem.digAt(bucketWorldPos, 1.15, 2);
+      const removed = soilVoxelSystem.digAt(bucketWorldPos, 1.2, 2);
       if (removed.length > 0 || inDigZone) {
         const biteSuccess = store.recordDigBite(bucketWorldPos, BUCKET_BITE_PCT);
         if (biteSuccess) {
@@ -107,7 +109,7 @@ export class DiggingSystem {
     if (store.bucketFill > 0 && !isBucketClosed) {
       if (inUnloadZone) {
         store.recordUnload(bucketWorldPos, isAccurate);
-      } else if (this.wasBucketClosed && (!inDigZone || bucketWorldPos.y > 0.95)) {
+      } else if (this.wasBucketClosed && !inDigZone && !nearSoil) {
         // Opened outside both dumper bed & dig pit while carrying soil -> spill!
         store.recordSpill(bucketWorldPos);
       }

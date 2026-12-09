@@ -68,13 +68,20 @@ export function MissionSelectPage() {
               <span>BACK TO MENU</span>
             </PixelButton>
 
-            <div className="pixel-panel px-4 py-2 text-right">
-              <div className="text-[10px] font-arcade font-bold text-[#FFC928] tracking-widest">
-                STAGE SELECT
+            <div className="pixel-panel px-4 py-2 flex items-center gap-3">
+              <img
+                src="/diggy-logo.jpg"
+                alt="Diggy Logo"
+                className="w-11 h-11 object-cover rounded border-2 border-[#241A16] hidden sm:block shrink-0"
+              />
+              <div className="text-right">
+                <div className="text-[10px] font-arcade font-bold text-[#FFC928] tracking-widest">
+                  STAGE SELECT
+                </div>
+                <h1 className="font-pixel text-base sm:text-2xl text-[#FFF0C5] pixel-title-shadow">
+                  CONSTRUCTION MISSIONS
+                </h1>
               </div>
-              <h1 className="font-pixel text-base sm:text-2xl text-[#FFF0C5] pixel-title-shadow">
-                CONSTRUCTION MISSIONS
-              </h1>
             </div>
           </div>
 

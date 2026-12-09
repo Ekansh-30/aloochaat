@@ -44,10 +44,10 @@ export function Excavator({ previewMode = false }) {
   useFrame((state, delta) => {
     if (previewMode) {
       const t = state.clock.elapsedTime;
-      if (turretRef.current) turretRef.current.rotation.y = Math.sin(t * 0.45) * 0.55;
-      if (boomRef.current) boomRef.current.rotation.x = -0.22 + Math.sin(t * 0.7) * 0.14;
-      if (dipperRef.current) dipperRef.current.rotation.x = -0.3 + Math.cos(t * 0.7) * 0.12;
-      if (bucketRef.current) bucketRef.current.rotation.x = Math.sin(t * 1.1) * 0.35;
+      if (turretRef.current) turretRef.current.rotation.y = 0.16 + Math.sin(t * 0.45) * 0.14;
+      if (boomRef.current) boomRef.current.rotation.x = -0.34 + Math.sin(t * 0.7) * 0.08;
+      if (dipperRef.current) dipperRef.current.rotation.x = -0.28 + Math.cos(t * 0.7) * 0.08;
+      if (bucketRef.current) bucketRef.current.rotation.x = 0.32 + Math.sin(t * 1.1) * 0.18;
       return;
     }
 
@@ -75,7 +75,16 @@ export function Excavator({ previewMode = false }) {
 
     if (isPlaying && bucketTipRef.current) {
       bucketTipRef.current.getWorldPosition(_bucketWorldPos);
-      diggingSystemRef.current.update(_bucketWorldPos, joints.isBucketClosed, delta);
+      const allowActions =
+        store.controlMode === 'KEYBOARD' ||
+        liveControlBuffer.isTracking ||
+        Boolean(liveControlBuffer.keyboard?.active);
+      diggingSystemRef.current.update(
+        _bucketWorldPos,
+        joints.isBucketClosed,
+        delta,
+        allowActions
+      );
     }
   });
 

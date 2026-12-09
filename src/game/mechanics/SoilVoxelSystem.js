@@ -1,6 +1,6 @@
 import { SITE_ZONES } from '../gameplay/GameConstants';
 
-const SOIL_SHADES = ['#7c4a24', '#6b3e1d', '#8c582e', '#5d3518'];
+const SOIL_SHADES = ['#9A572B', '#844620', '#B06736', '#743D1B'];
 
 /**
  * Discrete voxel-based soil mound inside the excavation pit.

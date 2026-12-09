@@ -25,9 +25,9 @@ class HandLandmarkerManager {
       },
       runningMode: 'VIDEO',
       numHands: 1,
-      minHandDetectionConfidence: 0.25,
-      minHandPresenceConfidence: 0.25,
-      minTrackingConfidence: 0.25,
+      minHandDetectionConfidence: 0.42,
+      minHandPresenceConfidence: 0.42,
+      minTrackingConfidence: 0.4,
     });
   }
 
